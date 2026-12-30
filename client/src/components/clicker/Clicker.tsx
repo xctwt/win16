@@ -81,7 +81,6 @@ function Game({
   const click = (e: MouseEvent<HTMLButtonElement>) => {
     const result = act("click");
     if (!result?.click) return;
-    // Keyboard "clicks" have no pointer position; use the button's centre.
     let { clientX: x, clientY: y } = e;
     if (!e.detail) {
       const rect = e.currentTarget.getBoundingClientRect();

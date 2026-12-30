@@ -1,10 +1,10 @@
 import { useState, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Window } from './Windows';
-import type { Drawing, PowChallenge, PowPayload } from '@shared/types';
+import { solvePow } from '@/lib/pow';
+import type { Drawing, PowChallenge } from '@shared/types';
 import { RefreshCw, ThumbsUp, ThumbsDown, ArrowUpDown } from 'lucide-react';
 
-// Generate a unique client ID for this browser session
 const generateClientId = () => {
   const storedClientId = localStorage.getItem('drawingClientId');
   if (storedClientId) return storedClientId;
@@ -17,27 +17,6 @@ async function fetchPowChallenge(): Promise<PowChallenge> {
   const res = await fetch('/api/vote/pow-challenge');
   if (!res.ok) throw new Error('Failed to get challenge');
   return res.json();
-}
-
-async function solvePow(challenge: PowChallenge, clientId: string, abortSignal: AbortSignal): Promise<PowPayload> {
-  // We try nonces until we find a hash with required leading zeros
-  const encoder = new TextEncoder();
-  const targetPrefix = '0'.repeat(challenge.difficulty);
-  let nonce = 0;
-  while (true) {
-    if (abortSignal.aborted) throw new Error('Aborted');
-    const base = `${challenge.prefix}:${challenge.challengeId}:${clientId}:${nonce}`;
-    const data = encoder.encode(base);
-    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-    if (hashHex.startsWith(targetPrefix)) {
-      return { challengeId: challenge.challengeId, nonce, hash: hashHex };
-    }
-    nonce++;
-    // Yield to UI every 500 iterations
-    if (nonce % 500 === 0) await new Promise(r => setTimeout(r, 0));
-  }
 }
 
 export function DrawingsViewer() {
@@ -55,7 +34,6 @@ export function DrawingsViewer() {
   const miningControllerRef = useRef<AbortController | null>(null);
   const [clientId] = useState(generateClientId);
 
-  // Fetch drawings with sorting
   const { data: drawings = [], isLoading } = useQuery<Drawing[]>({
     queryKey: ['/api/drawings', sortBy],
     queryFn: async () => {
@@ -97,7 +75,6 @@ export function DrawingsViewer() {
     },
     onError: (e: Error, { drawingId }) => {
       setError(e.message || 'Error');
-      // The vote didn't go through, so let the user try again.
       setUserVotes(prev => {
         const { [drawingId]: _, ...next } = prev;
         localStorage.setItem('drawingVotes', JSON.stringify(next));
@@ -113,8 +90,7 @@ export function DrawingsViewer() {
 
   const handleVote = (drawingId: number, voteType: 'up' | 'down') => {
     if (isMining) return;
-    if (userVotes[drawingId]) return; // already voted
-    // Optimistically store vote so buttons disable immediately
+    if (userVotes[drawingId]) return;
     setUserVotes(prev => {
       const next = { ...prev, [drawingId]: voteType };
       localStorage.setItem('drawingVotes', JSON.stringify(next));

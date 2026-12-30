@@ -2,7 +2,6 @@ import React, { memo } from 'react';
 import { useWindowState, WindowId } from '@/lib/windowContext';
 import { useTheme } from '@/lib/themeContext';
 
-// Pre-define icons array outside component to avoid recreation
 const DESKTOP_ICONS = [
   { id: 'music' as WindowId, label: 'player', icon: 'music' },
   { id: 'info' as WindowId, label: 'about', icon: 'readme' },
@@ -18,7 +17,6 @@ export const Desktop = memo(function Desktop() {
   const { openWindow } = useWindowState();
   const { theme } = useTheme();
 
-  // Memoize filter style to avoid recalculation
   const filterStyle = React.useMemo(
     () => ({ filter: theme === 'light' ? 'invert(1)' : 'none' }),
     [theme]
@@ -40,7 +38,6 @@ export const Desktop = memo(function Desktop() {
   );
 });
 
-// Separate memoized component for individual icons
 const DesktopIcon = memo(function DesktopIcon({
   id,
   label,

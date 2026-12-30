@@ -1,5 +1,3 @@
-// Writes .br and .gz next to each text asset in the build so the server can
-// send them precompressed (see server/static.ts). Usage: bun scripts/compress.ts [dir]
 import { Glob } from "bun";
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";
 import { join } from "node:path";

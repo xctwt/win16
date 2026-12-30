@@ -1,5 +1,3 @@
-# systemd user service. scripts/deploy.sh installs it to ~/.config/systemd/user/.
-# Requires lingering so it runs without a login session: sudo loginctl enable-linger $USER
 [Unit]
 Description=win16 web app
 After=network-online.target

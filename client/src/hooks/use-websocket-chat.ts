@@ -1,4 +1,5 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
+import { toast } from '@/hooks/use-toast';
 import type { ChatClientEvent, ChatServerEvent, Message } from '@shared/types';
 
 type Status = 'connecting' | 'connected' | 'disconnected';
@@ -35,14 +36,13 @@ export function useWebSocketChat() {
         }
         if (data.type === 'initial_messages') setMessages(data.messages);
         else if (data.type === 'new_message') setMessages((prev) => [...prev, data.message]);
-        else if (data.type === 'error') console.error('Chat error:', data.message);
+        else if (data.type === 'error') toast({ title: 'Chat', description: data.message, variant: 'destructive' });
       };
 
       socket.onclose = () => {
         ws.current = null;
         if (disposed) return;
         setStatus('disconnected');
-        // Keep retrying with exponential backoff.
         const delay = Math.min(1000 * 2 ** attempts++, MAX_BACKOFF_MS);
         retryTimer = setTimeout(connect, delay);
       };

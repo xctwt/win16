@@ -1,4 +1,3 @@
-/** Sliding-window rate limiter keyed by e.g. IP. */
 export class RateLimiter {
   private hits = new Map<string, number[]>();
 
@@ -6,7 +5,6 @@ export class RateLimiter {
     private readonly limit: number,
     private readonly windowMs: number,
   ) {
-    // Drop idle keys so the map doesn't grow forever.
     setInterval(() => {
       for (const key of this.hits.keys()) this.recent(key);
     }, windowMs).unref();
@@ -30,10 +28,9 @@ export class RateLimiter {
     this.hits.set(key, list);
   }
 
-  /** Record a hit and report whether it was within the limit. */
   take(key: string): boolean {
     const ok = this.allowed(key);
-    this.record(key);
+    if (ok) this.record(key);
     return ok;
   }
 }

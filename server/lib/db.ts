@@ -52,6 +52,11 @@ db.run(`
   );
   CREATE INDEX IF NOT EXISTS votes_by_ip ON votes (drawing_id, ip);
   CREATE INDEX IF NOT EXISTS votes_by_client ON votes (drawing_id, client_id);
+  CREATE TABLE IF NOT EXISTS track_details (
+    file   TEXT PRIMARY KEY,
+    title  TEXT NOT NULL,
+    artist TEXT NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS clicker_sessions (
     id         TEXT PRIMARY KEY,
     created_at INTEGER NOT NULL,
@@ -70,14 +75,11 @@ export const meta = {
   set: (key: string, value: string | number) => void setMeta.run(key, String(value)),
 };
 
-// ---- One-time import of the JSON files older versions kept ----
-
 type Row = Record<string, unknown>;
 const rows = (v: unknown): Row[] => (Array.isArray(v) ? v.filter((r) => r && typeof r === "object") : []);
 const str = (v: unknown) => (typeof v === "string" ? v : null);
 const num = (v: unknown) => (typeof v === "number" && !Number.isNaN(v) ? v : 0);
 
-/** Imports `file` once, then renames it to `*.migrated` so it stays around as a backup. */
 async function importOnce(name: string, file: string, load: (raw: unknown) => void) {
   if (meta.get(`imported:${name}`)) return;
   const f = Bun.file(file);
@@ -95,14 +97,12 @@ async function importOnce(name: string, file: string, load: (raw: unknown) => vo
 }
 
 await importOnce("scores", join(DATA_DIR, "scores.json"), (raw) => {
-  // Season 1 was stored as a bare array.
   const data = (Array.isArray(raw) ? { seasons: { 1: raw, 2: [] }, currentSeason: 2 } : raw) as
     | { seasons?: Record<string, unknown>; currentSeason?: number }
     | undefined;
   const seasons = data?.seasons ?? { 1: [], 2: [] };
   meta.set("current_season", data?.currentSeason ?? 2);
   const addSeason = db.query("INSERT OR IGNORE INTO seasons (id) VALUES (?)");
-  // Keep each player's best score; on ties the first entry wins, like before.
   const add = db.query(`
     INSERT INTO scores (season, name, score, prestige, color, date) VALUES ($season, $name, $score, $prestige, $color, $date)
     ON CONFLICT (season, name) DO UPDATE SET score = excluded.score, prestige = excluded.prestige,
@@ -128,7 +128,6 @@ await importOnce("scores", join(DATA_DIR, "scores.json"), (raw) => {
 });
 
 await importOnce("messages", join(DATA_DIR, "messages.json"), (raw) => {
-  // Older versions stored a bare array.
   const list = Array.isArray(raw) ? raw : (raw as { messages?: unknown } | undefined)?.messages;
   const add = db.query("INSERT OR IGNORE INTO messages (id, nickname, content, timestamp) VALUES (?, ?, ?, ?)");
   for (const m of rows(list)) {
@@ -150,7 +149,6 @@ await importOnce("drawings", join(UPLOADS_DIR, "metadata.json"), (raw) => {
     add.run(d.id, String(d.name ?? ""), String(d.author ?? ""), image, String(d.timestamp ?? ""), num(d.upvotes), num(d.downvotes));
     maxId = Math.max(maxId, d.id);
   }
-  // Ids are never reused, so a new drawing can't overwrite an old file.
   meta.set("next_drawing_id", Math.max(Number(data?.lastDrawingId) || 1, maxId + 1));
 });
 

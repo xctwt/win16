@@ -16,7 +16,6 @@ export function SaveDialog({
   onOpenChange: (open: boolean) => void;
   score: number;
   prestige: number;
-  /** Resolves when the score is saved; rejects with a message to show. */
   onSave: (name: string) => Promise<void>;
 }) {
   const [playerName, setPlayerName] = useState("");

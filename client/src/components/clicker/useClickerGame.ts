@@ -51,24 +51,15 @@ async function loadSession(): Promise<ClickerSession> {
   return session;
 }
 
-/**
- * The clicker game. Moves apply instantly in the browser and are sent to the
- * server every few seconds, which replays them with the same rules
- * (shared/clicker.ts). Progress lives on the server, so it survives closing
- * the window; if the server ever disagrees, the game snaps to its version.
- */
 export function useClickerGame({ onDesync }: { onDesync: (message: string) => void }) {
   const [id, setId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [state, setState] = useState<ClickerState | null>(null);
 
-  // Game state including moves the server hasn't confirmed yet.
   const local = useRef<ClickerState | null>(null);
   const pending = useRef<ClickerEvent[]>([]);
   const recentClicks = useRef<number[]>([]);
-  // Requests run one at a time, in order.
   const queue = useRef<Promise<unknown>>(Promise.resolve());
-  // Game clock: game time `clockT` at performance.now() `clockAt`.
   const clock = useRef({ t: 0, at: 0 });
   const onDesyncRef = useRef(onDesync);
   onDesyncRef.current = onDesync;
@@ -103,7 +94,6 @@ export function useClickerGame({ onDesync }: { onDesync: (message: string) => vo
 
   useEffect(load, [load]);
 
-  /** Queue a request that runs after earlier ones finish. */
   const enqueue = useCallback(<T,>(job: () => Promise<T>): Promise<T> => {
     const run = queue.current.then(job, job);
     queue.current = run.catch(() => {});
@@ -123,7 +113,6 @@ export function useClickerGame({ onDesync }: { onDesync: (message: string) => vo
             adopt({ id, state: e.body.state });
             onDesyncRef.current(e.message);
           } else {
-            // Offline or a server hiccup: try these moves again next time.
             pending.current = [...events, ...pending.current];
           }
         }
@@ -143,17 +132,15 @@ export function useClickerGame({ onDesync }: { onDesync: (message: string) => vo
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("pagehide", onHide);
-      void sync(true); // window closed
+      void sync(true);
     };
   }, [id, refresh, sync]);
 
-  /** Make a move. Returns null if it isn't allowed right now. */
   const act = useCallback(
     (action: Action): ApplyResult | null => {
       if (!local.current) return null;
       const t = Math.max(now(), local.current.t);
       if (action === "click") {
-        // Stay under the server's click-rate limit instead of getting rejected.
         const clicks = recentClicks.current;
         if (clicks.length >= MAX_CLICKS_PER_SECOND && t - clicks[clicks.length - MAX_CLICKS_PER_SECOND] < 1000) {
           return null;
@@ -172,7 +159,6 @@ export function useClickerGame({ onDesync }: { onDesync: (message: string) => vo
     [refresh],
   );
 
-  /** Send everything, then put the score on the leaderboard and start over. */
   const save = useCallback(
     async (name: string) => {
       await sync();

@@ -9,7 +9,6 @@ type OnekoContextType = {
 const OnekoContext = createContext<OnekoContextType | undefined>(undefined);
 
 export function OnekoProvider({ children }: { children: ReactNode }) {
-  // Enabled by default
   const [isOnekoEnabled, setIsOnekoEnabled] = useState(() => localStorage.getItem('onekoEnabled') !== 'false');
 
   useEffect(() => {

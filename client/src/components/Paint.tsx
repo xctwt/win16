@@ -25,7 +25,6 @@ const DEFAULT_COLORS = [
 ];
 const MAX_RECENT_COLORS = 7;
 
-// Custom styles to remove border-radius from react-colorful
 const customColorfulStyles = `
   .react-colorful {
     border-radius: 0 !important;
@@ -62,19 +61,15 @@ export const Paint = memo(function Paint() {
   const [brushSize, setBrushSize] = useState(2);
   const { toast } = useToast();
 
-  // Keep track of the currently used color
   const [lastDrawnColor, setLastDrawnColor] = useState<string | null>(null);
 
-  // Memoize defaultPosition to prevent unstable object
   const defaultPosition = useMemo(() => ({ x: 75, y: 305 }), []);
 
-  // Handle color change from colorful, memoized to prevent unstable function
   const handleColorChange = useCallback((newColor: string) => {
     setColor(newColor);
     setTool("brush");
   }, []);
 
-  // Memoize the input change handler
   const handleInputChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       handleColorChange(e.target.value);
@@ -82,23 +77,18 @@ export const Paint = memo(function Paint() {
     [handleColorChange],
   );
 
-  // Add a color to recent colors list
   const addToRecentColors = (colorToAdd: string) => {
     setRecentColors((prev) => {
-      // Check if this color is already the most recent one
       if (prev[0]?.toLowerCase() === colorToAdd.toLowerCase()) {
         return prev;
       }
 
-      // Remove the color if it already exists to avoid duplicates
       const filteredColors = prev.filter(
         (c) => c.toLowerCase() !== colorToAdd.toLowerCase(),
       );
 
-      // Add the new color at the beginning
       const updatedColors = [colorToAdd, ...filteredColors];
 
-      // Keep only up to MAX_RECENT_COLORS
       return updatedColors.slice(0, MAX_RECENT_COLORS);
     });
   };
@@ -127,8 +117,6 @@ export const Paint = memo(function Paint() {
     setIsDrawing(true);
     setHasDrawing(true);
 
-    // If we're actually drawing (not erasing) with a color different from the last one used,
-    // update the last drawn color and add it to recent colors
     if (tool === "brush" && color !== lastDrawnColor) {
       setLastDrawnColor(color);
       addToRecentColors(color);
@@ -238,7 +226,6 @@ export const Paint = memo(function Paint() {
     }
   };
 
-  // Memoize HexColorPicker style to prevent unstable object
   const hexColorPickerStyle = useMemo(
     () => ({
       width: "180px",
@@ -247,7 +234,6 @@ export const Paint = memo(function Paint() {
     [],
   );
 
-  // Memoize HexColorPicker component
   const memoizedHexColorPicker = useMemo(
     () => (
       <HexColorPicker
@@ -259,7 +245,6 @@ export const Paint = memo(function Paint() {
     [color, handleColorChange, hexColorPickerStyle],
   );
 
-  // Memoize Dialog component
   const memoizedDialog = useMemo(
     () => (
       <Dialog open={showSaveDialog} onOpenChange={setShowSaveDialog}>
@@ -300,7 +285,6 @@ export const Paint = memo(function Paint() {
 
   return (
     <>
-      {/* Add custom styles for react-colorful */}
       <style dangerouslySetInnerHTML={{ __html: customColorfulStyles }} />
 
       <Window title="paint" windowId="paint" defaultPosition={defaultPosition}>

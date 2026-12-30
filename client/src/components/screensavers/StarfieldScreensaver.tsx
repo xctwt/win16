@@ -20,7 +20,6 @@ export function StarfieldScreensaver({
   const { clockPosition } = useScreensaver();
   const [time, setTime] = useState(new Date());
 
-  // Update time every second
   useEffect(() => {
     const timer = setInterval(() => {
       setTime(new Date());
@@ -43,7 +42,6 @@ export function StarfieldScreensaver({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    // Set canvas dimensions to match window
     const resizeCanvas = () => {
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
@@ -52,12 +50,10 @@ export function StarfieldScreensaver({
     resizeCanvas();
     window.addEventListener("resize", resizeCanvas);
 
-    // Create stars
     const starCount = 400;
     const stars: Star[] = [];
-    const speed = 2.5; // Significantly increased speed (was 1.2)
+    const speed = 2.5;
 
-    // Get colors based on theme
     const getStarColor = () => {
       return theme === "dark" ? "#ffffff" : "#000000";
     };
@@ -66,7 +62,6 @@ export function StarfieldScreensaver({
       return theme === "dark" ? "#000000" : "#ffffff";
     };
 
-    // Initialize stars
     for (let i = 0; i < starCount; i++) {
       stars.push({
         x: Math.random() * canvas.width - canvas.width / 2,
@@ -76,24 +71,17 @@ export function StarfieldScreensaver({
       });
     }
 
-    // Animation loop
     const draw = () => {
-      // Fill background
       ctx.fillStyle = getBgColor();
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Move to center of screen
       ctx.translate(canvas.width / 2, canvas.height / 2);
 
-      // Draw and update each star
       stars.forEach((star) => {
-        // Save previous position
         star.prevZ = star.z;
 
-        // Update z position (move star closer)
         star.z = star.z - speed;
 
-        // Reset star if it's too close
         if (star.z <= 0) {
           star.x = Math.random() * canvas.width - canvas.width / 2;
           star.y = Math.random() * canvas.height - canvas.height / 2;
@@ -101,16 +89,13 @@ export function StarfieldScreensaver({
           star.prevZ = 1000;
         }
 
-        // Calculate star position
         const sx = (star.x / star.z) * 100;
         const sy = (star.y / star.z) * 100;
         const px = (star.x / star.prevZ) * 100;
         const py = (star.y / star.prevZ) * 100;
 
-        // Calculate star size based on z position
         const size = (1 - star.z / 1000) * 2;
 
-        // Draw star
         ctx.beginPath();
         ctx.strokeStyle = getStarColor();
         ctx.lineWidth = size;
@@ -119,21 +104,17 @@ export function StarfieldScreensaver({
         ctx.stroke();
       });
 
-      // Reset transformation
       ctx.setTransform(1, 0, 0, 1, 0, 0);
     };
 
-    // Run animation at higher frame rate for smoother motion
-    const interval = setInterval(draw, 16); // ~60fps (was 33ms)
+    const interval = setInterval(draw, 16);
 
-    // Cleanup
     return () => {
       clearInterval(interval);
       window.removeEventListener("resize", resizeCanvas);
     };
   }, [theme]);
 
-  // Clock position styles
   const getClockStyles = () => {
     if (clockPosition === "center") {
       return {
@@ -160,7 +141,6 @@ export function StarfieldScreensaver({
     >
       <canvas ref={canvasRef} className="w-full h-full" />
 
-      {/* Clock overlay */}
       <div
         className="absolute font-mono"
         style={{

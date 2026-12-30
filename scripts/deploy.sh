@@ -1,25 +1,36 @@
 #!/usr/bin/env bash
-# Deploys win16 on the server.
-#
-#   CI:   ssh <server> "deploy <commit-sha>" < client-build.tar.gz
-#         (the deploy key's forced command runs this script; the built client arrives on stdin)
-#   Hand: ./scripts/deploy.sh   (deploys origin/main and builds the client on the server)
-#
-# Everything lives in main() so bash has parsed the whole file before `git reset` rewrites it.
 set -euo pipefail
+
+healthy() {
+  for _ in $(seq 1 20); do
+    curl -fs -o /dev/null "http://127.0.0.1:${PORT:-5000}/api/seasons" && return 0
+    sleep 1
+  done
+  return 1
+}
+
+restart() {
+  local units="$HOME/.config/systemd/user"
+  install -Dm644 -t "$units" deploy/*.service
+  if compgen -G "deploy/*.timer" >/dev/null; then install -Dm644 -t "$units" deploy/*.timer; fi
+  systemctl --user daemon-reload
+  systemctl --user enable --quiet win16
+  systemctl --user restart win16
+}
 
 main() {
   cd "$(dirname "$(readlink -f "$0")")/.."
   export PATH="$HOME/.bun/bin:$PATH"
+  export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 
-  # One deploy at a time
   exec 9>/tmp/win16-deploy.lock
   flock 9
 
-  local sha=""
+  local sha="" previous=""
   if [[ "${SSH_ORIGINAL_COMMAND:-}" =~ ^deploy\ ([0-9a-f]{40})$ ]]; then
     sha="${BASH_REMATCH[1]}"
   fi
+  if [ -f dist/deployed-sha ]; then previous="$(cat dist/deployed-sha)"; fi
 
   echo "==> Updating source"
   git fetch --quiet origin main
@@ -47,7 +58,6 @@ main() {
   fi
   [ -f dist/public-next/index.html ] || { echo "    Client build is missing index.html" >&2; return 1; }
 
-  # Keep the previous build's chunks so open tabs can still lazy-load windows; prune old ones.
   if [ -d dist/public/assets ]; then
     cp -rp --update=none dist/public/assets/. dist/public-next/assets/
     find dist/public-next/assets -type f -mtime +14 -delete
@@ -55,29 +65,29 @@ main() {
   rm -rf dist/public-prev
   if [ -d dist/public ]; then mv dist/public dist/public-prev; fi
   mv dist/public-next dist/public
-  rm -rf dist/public-prev
 
   echo "==> Restarting"
-  export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-  install -Dm644 deploy/win16.service "$HOME/.config/systemd/user/win16.service"
-  systemctl --user daemon-reload
-  # One-time migration: the app used to run under pm2 on the same port.
-  if command -v pm2 >/dev/null && pm2 describe my-fullstack-app >/dev/null 2>&1; then
-    pm2 delete my-fullstack-app >/dev/null && pm2 save --force >/dev/null
-  fi
-  systemctl --user enable --quiet win16
-  systemctl --user restart win16
-
+  restart
   echo "==> Health check"
-  for _ in $(seq 1 20); do
-    if curl -fs -o /dev/null "http://127.0.0.1:${PORT:-5000}/api/seasons"; then
-      echo "    OK"
-      return 0
-    fi
-    sleep 1
-  done
+  if healthy; then
+    git rev-parse HEAD > dist/deployed-sha
+    rm -rf dist/public-prev
+    systemctl --user enable --quiet --now win16-backup.timer
+    echo "    OK"
+    return 0
+  fi
+
   echo "    Server did not become healthy; recent logs:" >&2
   journalctl --user -u win16 -n 30 --no-pager >&2 || true
+  if [ -n "$previous" ] && [ -d dist/public-prev ]; then
+    echo "==> Rolling back to ${previous:0:7}" >&2
+    git reset --hard --quiet "$previous"
+    bun install --frozen-lockfile --production --silent
+    rm -rf dist/public
+    mv dist/public-prev dist/public
+    restart
+    if healthy; then echo "    Rolled back" >&2; else echo "    Rollback is unhealthy too" >&2; fi
+  fi
   return 1
 }
 

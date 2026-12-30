@@ -28,13 +28,11 @@ export const MusicPlayer = memo(function MusicPlayer() {
 
   const defaultWindowPosition = useMemo(() => ({ x: 95, y: 21 }), []);
 
-  // Theme-aware icon styling
   const iconStyle = useMemo(
     () => ({ filter: theme === 'light' ? 'invert(1)' : 'none' }),
     [theme]
   );
 
-  // Memoize custom icons to prevent unnecessary re-renders
   const skipBackIcon = useMemo(() => <img src="/assets/icons/skip-back-16.png" alt="Skip Back" className="w-4 h-4" style={iconStyle} />, [iconStyle]);
   const skipForwardIcon = useMemo(
     () => <img src="/assets/icons/skip-forward-16.png" alt="Skip Forward" className="w-4 h-4" style={iconStyle} />,
@@ -60,7 +58,6 @@ export const MusicPlayer = memo(function MusicPlayer() {
   const tracks: Track[] = query.data || [];
   const isLoading = query.isLoading;
 
-  // Handle query error
   useEffect(() => {
     if (query.error) {
       toast({
@@ -77,12 +74,9 @@ export const MusicPlayer = memo(function MusicPlayer() {
     }
   }, [volume]);
 
-  // Handle audio loading and playback when track changes
   useEffect(() => {
     if (audioRef.current && tracks.length > 0) {
-      // Load the new track
       audioRef.current.load();
-      // Reset time when changing tracks
       setCurrentTime(0);
 
       if (isPlaying) {
@@ -99,7 +93,6 @@ export const MusicPlayer = memo(function MusicPlayer() {
     }
   }, [currentSong, tracks, toast]);
 
-  // Handle play/pause state changes without reloading the audio
   useEffect(() => {
     if (audioRef.current && tracks.length > 0 && isPlaying) {
       audioRef.current.play().catch((error) => {
@@ -145,7 +138,6 @@ export const MusicPlayer = memo(function MusicPlayer() {
         audioRef.current.pause();
         setIsPlaying(false);
       } else {
-        // When resuming, ensure we're at the correct position
         audioRef.current.currentTime = currentTime;
         setIsPlaying(true);
       }
@@ -172,7 +164,6 @@ export const MusicPlayer = memo(function MusicPlayer() {
       setCurrentTime(newTime);
       setDuration(newDuration);
 
-      // Update Media Session position state
       if (
         "mediaSession" in navigator &&
         "setPositionState" in navigator.mediaSession
@@ -205,7 +196,6 @@ export const MusicPlayer = memo(function MusicPlayer() {
     setIsPlaying(true);
   };
 
-  // Safely access track at current index
   const currentTrack =
     tracks.length > 0 && currentSong < tracks.length
       ? tracks[currentSong]
@@ -218,7 +208,6 @@ export const MusicPlayer = memo(function MusicPlayer() {
       const offsetX = e.clientX - rect.left;
       const newTime = (offsetX / rect.width) * duration;
 
-      // Update audio time
       audioRef.current.currentTime = newTime;
       setCurrentTime(newTime);
     }
@@ -241,16 +230,13 @@ export const MusicPlayer = memo(function MusicPlayer() {
     setHoverPosition(null);
   };
 
-  // Set up Media Session API for media controls
   useEffect(() => {
     if ("mediaSession" in navigator && currentTrack) {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: currentTrack.title,
         artist: currentTrack.artist,
-        // Add artwork if available in the future
       });
 
-      // Define action handlers
       navigator.mediaSession.setActionHandler("play", () => {
         if (!isPlaying) togglePlay();
       });
@@ -262,7 +248,6 @@ export const MusicPlayer = memo(function MusicPlayer() {
       navigator.mediaSession.setActionHandler("previoustrack", prevSong);
       navigator.mediaSession.setActionHandler("nexttrack", nextSong);
 
-      // Add seek handlers
       navigator.mediaSession.setActionHandler("seekto", (details) => {
         if (audioRef.current && details.seekTime !== undefined) {
           audioRef.current.currentTime = details.seekTime;
@@ -270,7 +255,6 @@ export const MusicPlayer = memo(function MusicPlayer() {
         }
       });
 
-      // Update position state
       if ("setPositionState" in navigator.mediaSession) {
         navigator.mediaSession.setPositionState({
           duration: duration || 0,
@@ -282,7 +266,6 @@ export const MusicPlayer = memo(function MusicPlayer() {
 
     return () => {
       if ("mediaSession" in navigator) {
-        // Clear handlers when component unmounts
         navigator.mediaSession.setActionHandler("play", null);
         navigator.mediaSession.setActionHandler("pause", null);
         navigator.mediaSession.setActionHandler("previoustrack", null);
@@ -346,7 +329,6 @@ export const MusicPlayer = memo(function MusicPlayer() {
               </div>
             </div>
 
-            {/* Progress bar */}
             <div className="space-y-2 relative">
               <div
                 ref={progressBarRef}
@@ -363,7 +345,6 @@ export const MusicPlayer = memo(function MusicPlayer() {
                 />
                 {hoverTime !== null && hoverPosition !== null && (
                   <>
-                    {/* Hover position indicator */}
                     <div
                       className="absolute top-0 bottom-0 w-0.5 bg-white"
                       style={{
@@ -372,7 +353,6 @@ export const MusicPlayer = memo(function MusicPlayer() {
                         opacity: 0.8,
                       }}
                     />
-                    {/* Hover time tooltip */}
                     <div
                       className="absolute bottom-full mb-1 px-1 py-0.5 bg-black text-white text-xs rounded"
                       style={{
@@ -409,7 +389,6 @@ export const MusicPlayer = memo(function MusicPlayer() {
               </button>
             </div>
 
-            {/* Volume control */}
             <div className="flex items-center space-x-2">
               {volumeIcon}
               <input

@@ -1,25 +1,21 @@
-/* Base Theme Variables */
 :root {
-  /* Dark theme */
-  --cs-bg: #000000;          /* Desktop background */
-  --cs-window: #000000;      /* Window background */
-  --cs-border: #ffffff;      /* Borders */
-  --cs-text: #ffffff;        /* Text color */
+  --cs-bg: #000000;
+  --cs-window: #000000;
+  --cs-border: #ffffff;
+  --cs-text: #ffffff;
   --cs-hover: rgba(255, 255, 255, 0.1);
   --shadow: rgba(255, 255, 255, 0.1);
 }
 
 :root.light {
-  /* Light theme */
-  --cs-bg: #ffffff;          /* Desktop background */
-  --cs-window: #ffffff;      /* Window background */
-  --cs-border: #000000;      /* Borders */
-  --cs-text: #000000;        /* Text color */
+  --cs-bg: #ffffff;
+  --cs-window: #ffffff;
+  --cs-border: #000000;
+  --cs-text: #000000;
   --cs-hover: rgba(0, 0, 0, 0.1);
   --shadow: rgba(0, 0, 0, 0.1);
 }
 
-/* Ensure html and body have the same background color as the app */
 html, body {
   background-color: var(--cs-bg);
   margin: 0;
@@ -27,7 +23,6 @@ html, body {
   transition: background-color 0.3s ease;
 }
 
-/* Button Styles */
 .cs-button {
   background: var(--cs-window);
   border: 1px solid var(--cs-border);
@@ -45,7 +40,6 @@ html, body {
   background: var(--cs-hover);
 }
 
-/* Make sure the app background uses the correct variable */
 .app {
   background-color: var(--cs-bg);
   min-height: 100vh;
@@ -53,7 +47,6 @@ html, body {
 }
 
 
-/* Window Styles */
 .cs-window {
   background: var(--cs-window);
   border: 1px solid var(--cs-border);
@@ -100,7 +93,6 @@ html, body {
   background: var(--cs-hover);
 }
 
-/* Input Styles */
 .cs-input {
   background: var(--cs-window);
   border: 1px solid var(--cs-border);
@@ -109,7 +101,6 @@ html, body {
   width: 100%;
 }
 
-/* Select Styles */
 .cs-select {
   background: var(--cs-window);
   border: 1px solid var(--cs-border);
@@ -145,14 +136,12 @@ html, body {
   color: var(--cs-text);
 }
 
-/* Fix for Firefox */
 @-moz-document url-prefix() {
   .cs-select option {
     background-color: var(--cs-window) !important;
   }
 }
 
-/* Fix for Chrome/Safari */
 .cs-select::-webkit-listbox {
   background-color: var(--cs-window);
 }
@@ -161,7 +150,6 @@ html, body {
   background-color: var(--cs-hover);
 }
 
-/* Desktop Icons */
 .desktop-icons {
   position: fixed;
   top: 20px;
@@ -198,7 +186,6 @@ html, body {
   margin-bottom: 4px;
 }
 
-/* Desktop Icons */
 .desktop-icon-label {
   line-height: 1.2;
   font-size: 12px;
@@ -209,7 +196,6 @@ html, body {
 }
 
 
-/* Progress bar */
 .progress-bar {
   height: 4px;
   background: var(--cs-hover);
@@ -222,7 +208,6 @@ html, body {
   transition: width 0.1s linear;
 }
 
-/* Volume and progress slider styles */
 input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
@@ -231,7 +216,6 @@ input[type="range"] {
   height: 4px;
 }
 
-/* Track styles */
 input[type="range"]::-webkit-slider-runnable-track {
   width: 100%;
   height: 4px;
@@ -248,16 +232,15 @@ input[type="range"]::-moz-range-track {
   cursor: pointer;
 }
 
-/* Square thumb styles */
 input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   height: 10px;
   width: 10px;
   background: var(--cs-window);
   border: 1px solid var(--cs-border);
-  margin-top: -3px; /* Centers the thumb on the track */
+  margin-top: -3px;
   cursor: pointer;
-  border-radius: 0; /* Makes it square */
+  border-radius: 0;
 }
 
 input[type="range"]::-moz-range-thumb {
@@ -266,10 +249,9 @@ input[type="range"]::-moz-range-thumb {
   background: var(--cs-window);
   border: 1px solid var(--cs-border);
   cursor: pointer;
-  border-radius: 0; /* Makes it square */
+  border-radius: 0;
 }
 
-/* Focus styles */
 input[type="range"]:focus {
   outline: none;
 }
@@ -278,7 +260,6 @@ input[type="range"]:focus::-webkit-slider-runnable-track {
   background: var(--cs-border);
 }
 
-/* Hover styles */
 input[type="range"]:hover::-webkit-slider-thumb {
   border-color: var(--cs-text);
 }
@@ -287,7 +268,6 @@ input[type="range"]:hover::-moz-range-thumb {
   border-color: var(--cs-text);
 }
 
-/* Add or update these styles */
 .cs-button.border-cs-text {
   border-color: var(--cs-text);
 }

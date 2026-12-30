@@ -104,7 +104,6 @@ export const ChatWindow = memo(function ChatWindow() {
     [isRainbow],
   );
 
-  // Combine server messages with local system messages
   const displayMessages = useMemo(
     () =>
       localMessages.map((msg) => ({
@@ -127,7 +126,6 @@ export const ChatWindow = memo(function ChatWindow() {
   return (
     <Window title="chat" windowId="chat" defaultPosition={defaultPosition}>
       <div className="w-80 h-64 flex flex-col">
-        {/* Connection status indicator */}
         <div className="flex items-center justify-between mb-2 px-1">
           <div className="flex items-center gap-2 text-xs">
             <div className={`w-2 h-2 rounded-full ${
@@ -143,10 +141,8 @@ export const ChatWindow = memo(function ChatWindow() {
           {displayMessages.map((msg, index) => (
             <div key={msg.id} className="mb-2">
               {msg.isSystem ? (
-                // System messages (commands) in italic and different color
                 <div className="text-cs-border italic">{msg.content}</div>
               ) : (
-                // Regular chat messages
                 <div>
                   <span className="text-xs text-gray-500 ml-1">
                     {formatTimestamp(msg.timestamp)}{" "}

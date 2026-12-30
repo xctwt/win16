@@ -5,7 +5,6 @@ updates:
     schedule:
       interval: weekly
     groups:
-      # One PR for routine bumps; majors still get their own PRs.
       minor-and-patch:
         update-types: [minor, patch]
     open-pull-requests-limit: 5

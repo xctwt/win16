@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>win16 admin</title>
+    <style>
+      * { box-sizing: border-box; border-radius: 0; }
+      [hidden] { display: none !important; }
+      body { margin: 0; background: #000; color: #fff; font: 14px system-ui, sans-serif; }
+      main { max-width: 860px; margin: 0 auto; padding: 24px 16px 80px; display: grid; gap: 16px; }
+      h1 { font-size: 16px; margin: 0; }
+      nav { display: flex; gap: 8px; }
+      nav button { flex: 1; }
+      button, input, select, .drop { background: #000; color: #fff; border: 1px solid #fff; padding: 6px 10px; font: inherit; }
+      button, .drop { cursor: pointer; }
+      button:hover, .drop:hover, .drop.over, nav button[aria-pressed="true"] { background: #262626; }
+      button:disabled { opacity: 0.35; cursor: default; }
+      :focus-visible { outline: 2px solid #60a5fa; outline-offset: 1px; }
+      .drop { display: block; border-style: dashed; padding: 24px; text-align: center; }
+      .drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+      #list { display: grid; gap: 8px; }
+      form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; border: 1px solid #444; padding: 8px; }
+      form label { flex: 1 1 140px; min-width: 0; font-size: 11px; color: #aaa; }
+      form label.wide { flex-grow: 3; }
+      form input { width: 100%; margin-top: 2px; font-size: 14px; }
+      form img { width: 72px; height: 72px; object-fit: contain; }
+      audio { flex: 1 1 100%; height: 32px; }
+      #status { position: fixed; inset: auto 0 0; padding: 12px 16px; background: #000; border-top: 1px solid #fff; text-align: center; }
+      #status.error { color: #f87171; }
+      .empty { color: #aaa; text-align: center; padding: 32px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>win16 admin</h1>
+      <nav id="tabs"></nav>
+      <label class="drop" id="drop" hidden>
+        Drop MP3s here, or click to choose
+        <input type="file" id="files" accept=".mp3,audio/mpeg" multiple />
+      </label>
+      <select id="season" aria-label="Season" hidden></select>
+      <button id="clear" hidden>Delete all messages</button>
+      <div id="list"></div>
+    </main>
+    <div id="status" role="status" hidden></div>
+    <script type="module">
+      const $ = (id) => document.getElementById(id);
+      const statusBar = $("status");
+      let statusTimer;
+
+      function say(text, { error = false, sticky = false } = {}) {
+        clearTimeout(statusTimer);
+        statusBar.textContent = text;
+        statusBar.className = error ? "error" : "";
+        statusBar.hidden = false;
+        if (!sticky) statusTimer = setTimeout(() => (statusBar.hidden = true), error ? 8000 : 2500);
+      }
+
+      async function request(method, path, body) {
+        const isFile = body instanceof Blob;
+        const headers = { "X-Win16-Admin": "1" };
+        if (body !== undefined) headers["Content-Type"] = isFile ? "audio/mpeg" : "application/json";
+        let res;
+        try {
+          res = await fetch(path, { method, headers, body: body === undefined || isFile ? body : JSON.stringify(body) });
+        } catch {
+          throw new Error("Lost the connection. Is the admin window still open?");
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+        return data;
+      }
+
+      const imageUrls = [];
+      async function loadImage(img, path) {
+        const res = await fetch(path, { headers: { "X-Win16-Admin": "1" } });
+        if (!res.ok) return;
+        const url = URL.createObjectURL(await res.blob());
+        imageUrls.push(url);
+        img.src = url;
+      }
+
+      const tabs = {
+        music: {
+          load: () => request("GET", "/api/tracks"),
+          row: (t) => {
+            const path = `/api/tracks/${t.url.split("/").pop()}`;
+            return {
+              name: t.title,
+              fields: [["artist", "Artist", t.artist], ["title", "Title", t.title]],
+              save: (v) => request("PATCH", path, v),
+              remove: () => request("DELETE", path),
+            };
+          },
+        },
+        gallery: {
+          load: async () => (await request("GET", "/api/drawings")).reverse(),
+          row: (d) => ({
+            name: d.name,
+            image: d.imageData,
+            fields: [["name", "Name", d.name], ["author", "Author", d.author]],
+            save: (v) => request("PATCH", `/api/drawings/${d.id}`, v),
+            remove: () => request("DELETE", `/api/drawings/${d.id}`),
+          }),
+        },
+        scores: {
+          load: () => request("GET", `/api/scores?season=${$("season").value}`),
+          row: (s) => {
+            const key = { season: Number($("season").value), name: s.name };
+            return {
+              name: s.name,
+              fields: [["newName", "Name", s.name], ["score", "Score", s.score, "number"], ["prestige", "Prestige", s.prestige, "number"]],
+              save: (v) => request("PATCH", "/api/scores", { ...key, newName: v.newName, score: Number(v.score), prestige: Number(v.prestige) }),
+              remove: () => request("DELETE", "/api/scores", key),
+            };
+          },
+        },
+        chat: {
+          load: async () => (await request("GET", "/api/messages")).reverse(),
+          row: (m) => ({
+            name: m.content,
+            fields: [["nickname", "Nickname", m.nickname], ["content", "Message", m.content, "text", "wide"]],
+            save: (v) => request("PATCH", `/api/messages/${m.id}`, v),
+            remove: () => request("DELETE", `/api/messages/${m.id}`),
+          }),
+        },
+      };
+
+      let current = "music";
+      let loadCount = 0;
+
+      function renderRow({ name, image, fields, save, remove }) {
+        const form = document.createElement("form");
+        if (image) {
+          const img = document.createElement("img");
+          img.alt = "";
+          void loadImage(img, image);
+          form.append(img);
+        }
+        const inputs = fields.map(([key, label, value, type = "text", className = ""]) => {
+          const wrap = document.createElement("label");
+          wrap.textContent = label;
+          wrap.className = className;
+          const input = document.createElement("input");
+          Object.assign(input, { name: key, type, required: true });
+          if (type === "number") Object.assign(input, { min: 0, step: "any" });
+          input.value = input.defaultValue = value;
+          wrap.append(input);
+          form.append(wrap);
+          return input;
+        });
+        const saveButton = Object.assign(document.createElement("button"), { textContent: "Save", disabled: true });
+        const deleteButton = Object.assign(document.createElement("button"), { textContent: "Delete", type: "button" });
+        form.append(saveButton, deleteButton);
+
+        const run = async (action, done) => {
+          saveButton.disabled = deleteButton.disabled = true;
+          try {
+            await action();
+            say(done);
+            return true;
+          } catch (e) {
+            say(e.message, { error: true });
+            return false;
+          } finally {
+            deleteButton.disabled = false;
+            update();
+          }
+        };
+        const update = () => (saveButton.disabled = inputs.every((i) => i.value === i.defaultValue));
+        form.addEventListener("input", update);
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const values = Object.fromEntries(inputs.map((i) => [i.name, i.value]));
+          if (await run(() => save(values), "Saved")) await show(current);
+        });
+        deleteButton.addEventListener("click", async () => {
+          if (confirm(`Delete "${name}"?`) && (await run(remove, "Deleted"))) form.remove();
+        });
+        return form;
+      }
+
+      async function show(tab) {
+        current = tab;
+        const id = ++loadCount;
+        for (const button of $("tabs").children) button.setAttribute("aria-pressed", String(button.textContent === tab));
+        $("drop").hidden = tab !== "music";
+        $("season").hidden = tab !== "scores";
+        $("clear").hidden = tab !== "chat";
+        try {
+          const items = await tabs[tab].load();
+          if (id !== loadCount) return;
+          imageUrls.splice(0).forEach((url) => URL.revokeObjectURL(url));
+          const empty = Object.assign(document.createElement("div"), { className: "empty", textContent: "Nothing here yet" });
+          $("list").replaceChildren(...(items.length ? items.map((item) => renderRow(tabs[tab].row(item))) : [empty]));
+        } catch (e) {
+          if (id !== loadCount) return;
+          $("list").replaceChildren();
+          say(e.message, { error: true });
+        }
+      }
+
+      let uploading = false;
+      async function upload(files) {
+        if (uploading || !files.length) return;
+        uploading = true;
+        let added = 0;
+        try {
+          for (const file of files) {
+            say(`Uploading ${added + 1} of ${files.length}: ${file.name}`, { sticky: true });
+            await request("POST", `/api/tracks?name=${encodeURIComponent(file.name)}`, file);
+            added++;
+          }
+          say(`Added ${added} ${added === 1 ? "track" : "tracks"}`);
+        } catch (e) {
+          say(`Added ${added} of ${files.length}, then stopped: ${e.message}`, { error: true });
+        }
+        uploading = false;
+        if (current === "music") await show("music");
+      }
+
+      $("files").addEventListener("change", (e) => {
+        const files = [...e.target.files];
+        e.target.value = "";
+        void upload(files);
+      });
+      addEventListener("dragover", (e) => {
+        e.preventDefault();
+        $("drop").classList.add("over");
+      });
+      addEventListener("dragleave", () => $("drop").classList.remove("over"));
+      addEventListener("drop", (e) => {
+        e.preventDefault();
+        $("drop").classList.remove("over");
+        if (current === "music") void upload([...e.dataTransfer.files]);
+      });
+      $("season").addEventListener("change", () => show("scores"));
+      $("clear").addEventListener("click", async () => {
+        if (!confirm("Delete every chat message?")) return;
+        try {
+          await request("DELETE", "/api/messages");
+          say("Deleted");
+        } catch (e) {
+          say(e.message, { error: true });
+        }
+        await show("chat");
+      });
+
+      for (const tab of Object.keys(tabs)) {
+        const button = Object.assign(document.createElement("button"), { textContent: tab });
+        button.addEventListener("click", () => show(tab));
+        $("tabs").append(button);
+      }
+      try {
+        const { seasons, currentSeason } = await request("GET", "/api/seasons");
+        $("season").replaceChildren(...seasons.map((s) => new Option(`Season ${s}`, s, false, s === currentSeason)));
+      } catch (e) {
+        say(e.message, { error: true });
+      }
+      await show("music");
+    </script>
+  </body>
+</html>

@@ -1,23 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { apply, newGame, type ClickerEvent, type ClickerState } from "@shared/clicker";
 import type { ClickerSession, Drawing, Message, PowChallenge, Score } from "@shared/types";
 import type { AppServer } from "../server/lib/http";
+import { dir, legacy, startTestServer } from "./server";
 
-// Point the server at an empty temp directory holding a few legacy JSON files,
-// so the tests also cover the one-time import into SQLite.
-const dir = mkdtempSync(join(tmpdir(), "win16-test-"));
-process.env.DATA_DIR = join(dir, "data");
-process.env.UPLOADS_DIR = join(dir, "uploads");
-process.env.DISCORD_WEBHOOK_URL = "";
-
-const legacy = (path: string, data: unknown) => {
-  const full = join(dir, path);
-  mkdirSync(dirname(full), { recursive: true });
-  writeFileSync(full, JSON.stringify(data));
-};
 legacy("data/scores.json", {
   currentSeason: 2,
   seasons: {
@@ -35,24 +23,18 @@ legacy("data/messages.json", {
 
 let server: AppServer;
 let base: string;
+let stop: () => Promise<void>;
 
 beforeAll(async () => {
-  const { startServer } = await import("../server/app");
-  server = startServer({ port: 0, hostname: "127.0.0.1" });
-  base = `http://127.0.0.1:${server.port}`;
+  ({ server, base, stop } = await startTestServer());
 });
-
-afterAll(async () => {
-  await server.stop(true);
-  (await import("../server/lib/db")).db.close();
-  rmSync(dir, { recursive: true, force: true });
-});
+afterAll(() => stop());
 
 const get = <T>(path: string) => fetch(base + path).then(async (r) => ({ status: r.status, body: (await r.json()) as T }));
-const post = <T>(path: string, data?: unknown) =>
+const post = <T>(path: string, data?: unknown, ip = "127.0.0.1") =>
   fetch(base + path, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "X-Real-IP": ip },
     body: data === undefined ? undefined : JSON.stringify(data),
   }).then(async (r) => ({ status: r.status, body: (await r.json()) as T }));
 
@@ -104,7 +86,7 @@ describe("chat", () => {
   });
 
   test("keeps the latest 69 messages", async () => {
-    for (let i = 0; i < 70; i++) await post("/api/messages", { nickname: "n", content: `m${i}` });
+    for (let i = 0; i < 70; i++) await post("/api/messages", { nickname: "n", content: `m${i}` }, `10.0.0.${i}`);
     const { body } = await get<Message[]>("/api/messages");
     expect(body).toHaveLength(69);
     expect(body.at(-1)!.content).toBe("m69");
@@ -112,7 +94,6 @@ describe("chat", () => {
 });
 
 describe("drawings", () => {
-  // 1x1 transparent PNG
   const png =
     "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 
@@ -135,7 +116,6 @@ describe("drawings", () => {
 
     const first = await vote(1, "client-a");
     expect(first.body).toMatchObject({ score: 1, upvotes: 1 });
-    // Same IP again: votes are final, nothing changes.
     expect((await vote(1, "client-b")).body).toMatchObject({ score: 1, upvotes: 1 });
 
     const { body: list } = await get<Drawing[]>("/api/drawings?sortBy=score");
@@ -154,7 +134,6 @@ describe("clicker", () => {
   const CLICK = 0;
   const MULTIPLIER = 1;
 
-  /** Replays events locally the same way the server does. */
   const play = (state: ClickerState, events: ClickerEvent[]) =>
     events.reduce((s, e) => apply(s, e)!.state, state);
 
@@ -181,7 +160,6 @@ describe("clicker", () => {
     expect((await post(`/api/clicker/${session.id}/events`, { events: rest })).status).toBe(200);
     const save = await post<ClickerSession>(`/api/clicker/${session.id}/save`, { name: "player", t: 4400 });
     expect(save.status).toBe(200);
-    // Saving resets the game.
     expect(save.body.state.count).toBe(0);
 
     const { body: scores } = await get<Score[]>("/api/scores");
@@ -193,7 +171,6 @@ describe("clicker", () => {
     const tooFast: ClickerEvent[] = Array.from({ length: 30 }, (_, i) => [i * 10, CLICK]);
     const r = await post<ClickerSession>(`/api/clicker/${session.id}/events`, { events: tooFast });
     expect(r.status).toBe(409);
-    // The allowed clicks before the limit still count.
     expect(r.body.state.count).toBeGreaterThanOrEqual(20);
     expect(r.body.state.count).toBeLessThan(30 * 5);
   });
