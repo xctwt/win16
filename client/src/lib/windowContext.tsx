@@ -30,7 +30,6 @@ const initialWindowStates: WindowState = {
   contact: { isOpen: false, zIndex: 0 },
 };
 
-// Saved state may come from an older version, so only keep known windows.
 function loadWindowStates(): WindowState {
   try {
     const saved = JSON.parse(localStorage.getItem('windowStates') ?? 'null');

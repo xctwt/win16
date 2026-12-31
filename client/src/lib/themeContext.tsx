@@ -1,4 +1,3 @@
-// lib/themeContext.tsx
 import { createContext, useContext, useState, useEffect } from 'react';
 
 type Theme = 'dark' | 'light';
@@ -12,7 +11,6 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => {
-    // Try to get theme from localStorage, default to 'dark'
     if (typeof window !== 'undefined') {
       const savedTheme = localStorage.getItem('theme') as Theme;
       return savedTheme || 'dark';
@@ -21,7 +19,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   });
 
   useEffect(() => {
-    // Save theme to localStorage and update document class
     localStorage.setItem('theme', theme);
     document.documentElement.classList.toggle('light', theme === 'light');
   }, [theme]);

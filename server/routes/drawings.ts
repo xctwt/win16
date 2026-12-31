@@ -8,7 +8,7 @@ import { clientIp, fail, json, parseJson, sha256, type AppServer } from "../lib/
 import { RateLimiter } from "../lib/rate-limit";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const POW_DIFFICULTY = 4; // leading zero hex chars
+const POW_DIFFICULTY = 4;
 const POW_TTL_MS = 5 * 60_000;
 
 const DRAWING_COLUMNS = `id, name, author, image_data AS imageData, timestamp,
@@ -31,7 +31,6 @@ const countVote = {
   down: db.query<void, [number]>("UPDATE drawings SET downvotes = downvotes + 1 WHERE id = ?"),
 };
 
-/** Ids are never reused, so a new drawing can't overwrite an old file. */
 function takeDrawingId(): number {
   const id = Number(meta.get("next_drawing_id") ?? 1);
   meta.set("next_drawing_id", id + 1);
@@ -44,6 +43,8 @@ setInterval(() => {
   for (const [id, c] of challenges) if (c.expiresAt < now) challenges.delete(id);
 }, 60_000).unref();
 
+const uploadLimiter = new RateLimiter(10, 60 * 60_000);
+const challengeLimiter = new RateLimiter(30, 60_000);
 const voteLimiter = new RateLimiter(15, 60_000);
 
 const randomId = (len: number) => {
@@ -75,13 +76,15 @@ const voteSchema = z.object({
 export const drawingRoutes = {
   "/api/vote/pow-challenge": {
     GET: (req: BunRequest, server: AppServer) => {
+      const ip = clientIp(req, server);
+      if (!challengeLimiter.take(ip)) return fail(429, "Too many votes. Please slow down.");
       const challenge: PowChallenge = {
         challengeId: randomId(16),
         prefix: randomId(24),
         difficulty: POW_DIFFICULTY,
         expiresAt: Date.now() + POW_TTL_MS,
       };
-      challenges.set(challenge.challengeId, { ...challenge, ip: clientIp(req, server) });
+      challenges.set(challenge.challengeId, { ...challenge, ip });
       return json(challenge);
     },
   },
@@ -92,7 +95,8 @@ export const drawingRoutes = {
       return json(sortBy === "score" ? listByScore.all() : listByDate.all());
     },
 
-    POST: async (req: BunRequest) => {
+    POST: async (req: BunRequest, server: AppServer) => {
+      if (!uploadLimiter.take(clientIp(req, server))) return fail(429, "Too many drawings. Try again later.");
       const body = await parseJson(req, createSchema);
       if (!body) return fail(400, "Invalid drawing data");
 
@@ -136,8 +140,6 @@ export const drawingRoutes = {
 
       if (!getDrawing.get(drawingId)) return fail(404, "Drawing not found");
 
-      // One vote per drawing per IP and per client id. Votes are final; repeat
-      // votes just return the current state.
       if (!hasVoted.get(drawingId, ip, drawingId, clientId)) {
         db.transaction(() => {
           insertVote.run({ drawingId, ip, clientId, voteType, timestamp: new Date().toISOString() });

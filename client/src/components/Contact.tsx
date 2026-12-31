@@ -24,7 +24,6 @@ import { Slate, Editable, withReact, useSlate, ReactEditor } from "slate-react";
 import { withHistory, type HistoryEditor } from "slate-history";
 import { Window } from "./Windows";
 
-// Define custom element types
 type ParagraphElement = { type: "paragraph"; children: CustomText[] };
 type HeadingOneElement = { type: "heading-one"; children: CustomText[] };
 type HeadingTwoElement = { type: "heading-two"; children: CustomText[] };
@@ -64,7 +63,6 @@ declare module "slate" {
   }
 }
 
-// Ctrl/Cmd + key formatting shortcuts
 const HOTKEYS: Record<string, string> = {
   b: "bold",
   i: "italic",
@@ -72,7 +70,6 @@ const HOTKEYS: Record<string, string> = {
   "`": "code",
 };
 
-// Initial value for the editor
 const initialValue: Descendant[] = [
   {
     type: "paragraph",
@@ -86,17 +83,14 @@ export function Contact() {
   const [error, setError] = useState("");
   const defaultPosition = useMemo(() => ({ x: 100, y: 100 }), []);
 
-  // Create a Slate editor object that won't change across renders
   const editor = useMemo(() => {
     const e = withHistory(withReact(createEditor()));
 
-    // Override isVoid to handle images properly
     const { isVoid } = e;
     e.isVoid = (element) => {
       return element.type === "image" ? true : isVoid(element);
     };
 
-    // Override normalizeNode to ensure valid structure
     const { normalizeNode } = e;
     e.normalizeNode = ([node, path]) => {
       if (
@@ -104,7 +98,6 @@ export function Contact() {
         !Text.isText(node) &&
         SlateElement.isElement(node)
       ) {
-        // Ensure each block has at least one text child
         if (node.children.length === 0) {
           Transforms.insertNodes(e, { text: "" }, { at: [...path, 0] });
           return;
@@ -112,7 +105,6 @@ export function Contact() {
       }
 
       if (Editor.isEditor(node)) {
-        // Ensure the editor has at least one block
         if (node.children.length === 0) {
           Transforms.insertNodes(
             e,
@@ -122,7 +114,6 @@ export function Contact() {
           return;
         }
 
-        // Ensure each top-level node is a block
         const children = Array.from(Node.children(node, path));
         for (const [child, childPath] of children) {
           if (Text.isText(child)) {
@@ -136,11 +127,9 @@ export function Contact() {
         }
       }
 
-      // Fall back to the original normalization logic
       normalizeNode([node, path]);
     };
 
-    // Override insertData for better image handling
     const { insertData } = e;
     e.insertData = (data: DataTransfer) => {
       const { files } = data;
@@ -166,7 +155,6 @@ export function Contact() {
     return e;
   }, []);
 
-  // Define a serializing function that takes a Slate value and returns Discord markdown
   const serializeToDiscord = (nodes: Descendant[]): string => {
     return nodes
       .map((node) => {
@@ -180,7 +168,6 @@ export function Contact() {
           const element = node as CustomElement;
 
           if (element.type === "image" && "url" in element) {
-            // Skip images in the markdown - we'll handle them separately
             return "";
           }
 
@@ -233,7 +220,6 @@ export function Contact() {
       .join("");
   };
 
-  // Extract all images from the editor content
   const extractImages = (nodes: Descendant[]): string[] => {
     const images: string[] = [];
 
@@ -243,7 +229,6 @@ export function Contact() {
         node.type === "image" &&
         "url" in node
       ) {
-        // Only collect data URLs that need to be uploaded
         if (node.url.startsWith("data:")) {
           images.push(node.url);
         }
@@ -259,15 +244,12 @@ export function Contact() {
 
   const uploadImage = async (dataUrl: string): Promise<string> => {
     try {
-      // Convert data URL to Blob
       const res = await fetch(dataUrl);
       const blob = await res.blob();
 
-      // Create form data
       const formData = new FormData();
       formData.append("file", blob, "image.png");
 
-      // The server forwards it to the Discord webhook
       const response = await fetch("/api/contact/upload", { method: "POST", body: formData });
       if (!response.ok) throw new Error(`Upload failed: ${response.status}`);
       return (await response.json()).url;
@@ -281,10 +263,8 @@ export function Contact() {
     e.preventDefault();
 
     try {
-      // Get a snapshot of the current content
       const content = JSON.parse(JSON.stringify(editor.children));
 
-      // Check if content is empty
       if (
         !content ||
         content.length === 0 ||
@@ -300,7 +280,6 @@ export function Contact() {
       setSending(true);
       setError("");
 
-      // Extract and upload images first
       const images = extractImages(content);
       let uploadedUrls: string[] = [];
 
@@ -314,11 +293,9 @@ export function Contact() {
         }
       }
 
-      // Create a copy of the content to modify for Discord
       const contentCopy = JSON.parse(JSON.stringify(content));
       let imageIndex = 0;
 
-      // Replace data URLs with uploaded URLs in the content
       const traverse = (node: any) => {
         if (node.type === "image" && node.url.startsWith("data:")) {
           node.url = uploadedUrls[imageIndex++];
@@ -329,7 +306,6 @@ export function Contact() {
       };
       contentCopy.forEach(traverse);
 
-      // Convert content to Discord format
       const discordContent = serializeToDiscord(contentCopy).trim();
 
       const response = await fetch("/api/contact", {
@@ -341,13 +317,11 @@ export function Contact() {
 
       setSent(true);
 
-      // Reset editor content safely
       const point = { path: [0, 0], offset: 0 };
       editor.selection = { anchor: point, focus: point };
       editor.history = { undos: [], redos: [] };
       editor.children = initialValue;
 
-      // Reset the sent status after 3 seconds
       setTimeout(() => {
         setSent(false);
       }, 3000);
@@ -359,15 +333,12 @@ export function Contact() {
     }
   };
 
-  // Define a leaf rendering function
   const renderLeaf = useCallback((props: any) => {
     return <Leaf {...props} />;
   }, []);
 
-  // Define a element rendering function
   const renderElement = useCallback((props: any) => <Element {...props} />, []);
 
-  // Handle keyboard shortcuts for formatting
   const handleKeyDown = (event: React.KeyboardEvent) => {
     const mark = HOTKEYS[event.key.toLowerCase()];
     if (mark && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
@@ -376,11 +347,9 @@ export function Contact() {
     }
   };
 
-  // Handle pasted data
   const handlePaste = (event: React.ClipboardEvent) => {
     event.preventDefault();
 
-    // Handle pasted files (e.g., dragged images)
     if (event.clipboardData.files.length > 0) {
       const file = event.clipboardData.files[0];
       if (file.type.startsWith("image/")) {
@@ -394,21 +363,18 @@ export function Contact() {
       }
     }
 
-    // Handle pasted text
     const text = event.clipboardData.getData("text/plain");
     if (text) {
       editor.insertText(text);
     }
   };
 
-  // Keep focus in the editor after toolbar actions
   const handleSelectionChange = useCallback(() => {
     if (editor.selection && !ReactEditor.isFocused(editor)) {
       ReactEditor.focus(editor);
     }
   }, [editor]);
 
-  // Handle image insertion
   const insertImage = (editor: CustomEditor, url: string) => {
     if (!url) return;
 
@@ -436,7 +402,6 @@ export function Contact() {
     Transforms.insertNodes(editor, node);
   };
 
-  // Handle image upload
   const handleImageUpload = () => {
     const input = document.createElement("input");
     input.type = "file";
@@ -460,7 +425,6 @@ export function Contact() {
     input.click();
   };
 
-  // Handle link insertion
   const insertLink = () => {
     const url = prompt("Enter the URL:");
     if (!url) return;
@@ -596,7 +560,6 @@ export function Contact() {
   );
 }
 
-// Define a React component to render leaves with formatting
 const Leaf = ({ attributes, children, leaf }: any) => {
   if (leaf.bold) {
     children = <strong>{children}</strong>;
@@ -621,7 +584,6 @@ const Leaf = ({ attributes, children, leaf }: any) => {
   return <span {...attributes}>{children}</span>;
 };
 
-// Define a React component to render elements
 const Element = (props: any) => {
   const { attributes, children, element } = props;
 
@@ -700,13 +662,11 @@ const Element = (props: any) => {
   }
 };
 
-// Helper to check if a mark is currently active
 const isMarkActive = (editor: Editor, format: string): boolean => {
   const marks = Editor.marks(editor);
   return marks ? marks[format as keyof typeof marks] === true : false;
 };
 
-// Helper to toggle a mark
 const toggleMark = (editor: Editor, format: string): void => {
   const isActive = isMarkActive(editor, format);
 
@@ -717,7 +677,6 @@ const toggleMark = (editor: Editor, format: string): void => {
   }
 };
 
-// Helper to check if a block is active
 const isBlockActive = (editor: Editor, format: string): boolean => {
   const { selection } = editor;
   if (!selection) return false;
@@ -735,7 +694,6 @@ const isBlockActive = (editor: Editor, format: string): boolean => {
   return !!match;
 };
 
-// Helper to toggle a block
 const toggleBlock = (editor: Editor, format: string): void => {
   const isActive = isBlockActive(editor, format);
   const isList = format === "numbered-list" || format === "bulleted-list";
@@ -760,7 +718,6 @@ const toggleBlock = (editor: Editor, format: string): void => {
   }
 };
 
-// Define a React component to render toolbar buttons
 const ToolbarButton = ({
   format,
   icon,

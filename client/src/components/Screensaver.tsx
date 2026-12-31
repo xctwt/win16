@@ -10,7 +10,6 @@ export function Screensaver({
 }) {
   const { screensaver } = useScreensaver();
 
-  // Render the selected screensaver
   switch (screensaver) {
     case "rain":
       return <RainScreensaver onActivity={onActivity} />;

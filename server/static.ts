@@ -1,11 +1,10 @@
 import { join, resolve, sep } from "node:path";
-import { DIST_DIR, PUBLIC_DIR, UPLOADS_DIR } from "./config";
+import { DIST_DIR, MUSIC_DIR, PUBLIC_DIR, UPLOADS_DIR } from "./config";
 
 const ONE_YEAR = "public, max-age=31536000, immutable";
 const ONE_WEEK = "public, max-age=604800";
 const COMPRESSIBLE = /\.(js|css|html|svg|json|txt)$/;
 
-/** Resolve `urlPath` inside `root`, refusing anything that escapes it. */
 function safeJoin(root: string, urlPath: string): string | null {
   let decoded: string;
   try {
@@ -13,8 +12,9 @@ function safeJoin(root: string, urlPath: string): string | null {
   } catch {
     return null;
   }
-  const full = resolve(join(root, decoded));
-  return full === root || full.startsWith(root + sep) ? full : null;
+  const base = resolve(root);
+  const full = resolve(join(base, decoded));
+  return full === base || full.startsWith(base + sep) ? full : null;
 }
 
 async function fileResponse(req: Request, path: string, cacheControl: string): Promise<Response | null> {
@@ -37,7 +37,6 @@ async function fileResponse(req: Request, path: string, cacheControl: string): P
     return new Response(null, { status: 304, headers });
   }
 
-  // Byte ranges, so the music player can seek.
   const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get("range") ?? "");
   if (range && (range[1] || range[2])) {
     const size = info.size;
@@ -58,7 +57,6 @@ async function fileResponse(req: Request, path: string, cacheControl: string): P
   return new Response(file, { headers });
 }
 
-/** The build writes .br and .gz copies of text assets (scripts/compress.ts). */
 async function precompressed(req: Request, path: string) {
   if (req.headers.has("range") || !COMPRESSIBLE.test(path)) return null;
   const accepted = req.headers.get("accept-encoding") ?? "";
@@ -73,7 +71,6 @@ async function precompressed(req: Request, path: string) {
   return null;
 }
 
-/** Vite emits content-hashed bundles like /assets/index-B1x2y3z4.js. */
 const isHashedBundle = (p: string) => /^\/assets\/[^/]+-[\w-]{8,}\.(js|css)$/.test(p);
 
 export async function serveStatic(req: Request): Promise<Response> {
@@ -84,6 +81,11 @@ export async function serveStatic(req: Request): Promise<Response> {
     return (path && (await fileResponse(req, path, ONE_WEEK))) || new Response("Not found", { status: 404 });
   }
 
+  if (pathname.startsWith("/assets/music/")) {
+    const path = safeJoin(MUSIC_DIR, pathname.slice("/assets/music".length));
+    return (path && (await fileResponse(req, path, ONE_WEEK))) || new Response("Not found", { status: 404 });
+  }
+
   if (pathname !== "/") {
     const cache = isHashedBundle(pathname) ? ONE_YEAR : ONE_WEEK;
     for (const root of [DIST_DIR, PUBLIC_DIR]) {
@@ -91,11 +93,9 @@ export async function serveStatic(req: Request): Promise<Response> {
       const res = path && (await fileResponse(req, path, cache));
       if (res) return res;
     }
-    // Missing files shouldn't get the SPA shell.
     if (pathname.startsWith("/assets/")) return new Response("Not found", { status: 404 });
   }
 
-  // SPA fallback
   const index = await fileResponse(req, join(DIST_DIR, "index.html"), "no-cache");
   return index ?? new Response("Client not built. Run `bun run build` (or use `bun run dev`).", { status: 503 });
 }

@@ -1,7 +1,13 @@
 import type { BunRequest } from "bun";
 import type { Score, SeasonsResponse } from "@shared/types";
+import { prestigeLevel } from "@shared/clicker";
 import { db, meta } from "../lib/db";
 import { fail, json } from "../lib/http";
+
+export function scoreColor(prestige: number): string {
+  const { color } = prestigeLevel(prestige);
+  return color === "foreground" ? "theme-adaptive" : color;
+}
 
 const currentSeason = () => Number(meta.get("current_season"));
 
@@ -20,10 +26,6 @@ const upsertScore = db.query(`
     color = excluded.color, date = excluded.date
 `);
 
-/**
- * Put a score on the current season's leaderboard. Each name keeps one entry,
- * which can only be replaced by a higher score. Returns an error message on failure.
- */
 export function recordScore(entry: Omit<Score, "date">): string | null {
   const season = currentSeason();
   const existing = bestScore.get(season, entry.name);
@@ -59,8 +61,6 @@ export const scoreRoutes = {
       return json(scores);
     },
 
-    // Scores are saved through a clicker session now (see clicker.ts), so the
-    // server can check them. Tell pages still running the old code to reload.
     POST: () => fail(410, "The clicker was updated. Reload the page to save your score."),
   },
 };

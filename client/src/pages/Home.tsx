@@ -4,7 +4,6 @@ import { useWindowState } from '@/lib/windowContext';
 import { Screensaver } from '@/components/Screensaver';
 import { useScreensaver } from '@/lib/screensaverContext';
 
-// Windows are loaded on first open to keep the initial bundle small.
 const MusicPlayer = lazy(() => import('@/components/MusicPlayer').then((m) => ({ default: m.MusicPlayer })));
 const InfoWindow = lazy(() => import('@/components/InfoWindow').then((m) => ({ default: m.InfoWindow })));
 const ChatWindow = lazy(() => import('@/components/ChatWindow').then((m) => ({ default: m.ChatWindow })));
@@ -13,6 +12,7 @@ const DrawingsViewer = lazy(() => import('@/components/DrawingsViewer').then((m)
 const Clicker = lazy(() => import('@/components/clicker/Clicker').then((m) => ({ default: m.Clicker })));
 const Settings = lazy(() => import('@/components/Settings').then((m) => ({ default: m.Settings })));
 const Contact = lazy(() => import('@/components/Contact').then((m) => ({ default: m.Contact })));
+
 
 const Windows = memo(function Windows() {
   const { windowStates } = useWindowState();
@@ -45,7 +45,6 @@ export default function Home() {
 
   const handleActivity = useCallback((e: Event) => {
     if (isScreensaverActive) {
-      // Only a double click or key press dismisses the screensaver
       if (e.type === 'dblclick' || e.type === 'keydown') {
         setIsScreensaverActive(false);
         resetTimer();

@@ -2,7 +2,6 @@
 @import "tw-animate-css";
 @import "./lib/cs16.css" layer(components);
 
-/* Theme tokens (previously injected at build time from theme.json) */
 :root {
   --background: 240 10% 3.9%;
   --foreground: 0 0% 98%;
@@ -48,7 +47,6 @@
 }
 
 @theme inline {
-  /* The design is square everywhere */
   --radius-xs: 0;
   --radius-sm: 0;
   --radius-md: 0;

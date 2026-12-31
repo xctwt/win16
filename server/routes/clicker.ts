@@ -7,7 +7,6 @@ import {
   apply,
   finalScore,
   newGame,
-  prestigeLevel,
   resetGame,
   type ClickerEvent,
   type ClickerState,
@@ -16,9 +15,8 @@ import type { ClickerSession } from "@shared/types";
 import { db } from "../lib/db";
 import { clientIp, fail, json, parseJson, type AppServer } from "../lib/http";
 import { RateLimiter } from "../lib/rate-limit";
-import { recordScore } from "./scores";
+import { recordScore, scoreColor } from "./scores";
 
-/** Allowance for the browser's clock running slightly ahead of ours. */
 const CLOCK_SLACK_MS = 5_000;
 const SESSION_TTL_MS = 60 * 24 * 60 * 60_000;
 
@@ -26,7 +24,6 @@ interface Session {
   id: string;
   createdAt: number;
   game: ClickerState;
-  /** Game times of the latest clicks, for the click-rate check. */
   recentClicks: number[];
 }
 
@@ -54,11 +51,6 @@ const pruneSessions = () =>
 pruneSessions();
 setInterval(pruneSessions, 60 * 60_000).unref();
 
-/**
- * Replay a batch of moves on the session. Stops at the first move that isn't
- * allowed: the game clock running ahead of the real one, clicking faster than
- * a person can, or buying something the player can't afford.
- */
 function play(s: Session, events: ClickerEvent[]): boolean {
   const realElapsed = Date.now() - s.createdAt + CLOCK_SLACK_MS;
   for (const event of events) {
@@ -124,8 +116,6 @@ export const clickerRoutes = {
 
   "/api/clicker/:id/save": {
     POST: async (req: BunRequest<"/api/clicker/:id/save">, server: AppServer) => {
-      // The browser sends its pending moves to /events first, then the current
-      // game time, so auto-clicker points since the last move count too.
       const body = await parseJson(req, z.object({ name: z.string().trim().min(1).max(50), t: z.number().int().min(0) }));
       if (!body) return fail(400, "Invalid score data");
       const s = load(req.params.id);
@@ -136,12 +126,11 @@ export const clickerRoutes = {
       if (score <= 0) return fail(400, "Score is 0, nothing to save.");
       if (!saves.take(clientIp(req, server))) return fail(429, "Too many score submissions. Try again later.");
 
-      const { color } = prestigeLevel(s.game.prestige);
       const error = recordScore({
         name: body.name,
         score,
         prestige: s.game.prestige,
-        color: color === "foreground" ? "theme-adaptive" : color,
+        color: scoreColor(s.game.prestige),
       });
       if (error) return fail(400, error);
 

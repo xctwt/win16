@@ -1,4 +1,3 @@
-/** Starts the cat; returns a function that removes it. */
 export function initOneko(): () => void {
   const isReducedMotion =
     window.matchMedia(`(prefers-reduced-motion: reduce)`).matches;
@@ -18,9 +17,8 @@ export function initOneko(): () => void {
   let idleAnimation: string | null = null;
   let idleAnimationFrame = 0;
 
-  const nekoSpeed = 10; // Slower speed than original
+  const nekoSpeed = 10;
 
-  // Define sprite positions on the sprite sheet
   const spriteSets: Record<string, [number, number][]> = {
     idle: [[-3, -3]],
     alert: [[-7, -3]],
@@ -84,7 +82,6 @@ export function initOneko(): () => void {
     ],
   };
 
-  // Initialize the neko element
   nekoEl.id = "oneko";
   nekoEl.ariaHidden = "true";
   nekoEl.style.width = "32px";
@@ -108,23 +105,19 @@ export function initOneko(): () => void {
 
   let lastFrameTimestamp: number | null = null;
 
-  // Set sprite based on name and frame
   function setSprite(name: string, frame: number) {
     const sprite = spriteSets[name][frame % spriteSets[name].length];
     nekoEl.style.backgroundPosition = `${sprite[0] * 32}px ${sprite[1] * 32}px`;
   }
 
-  // Reset idle animation state
   function resetIdleAnimation() {
     idleAnimation = null;
     idleAnimationFrame = 0;
   }
 
-  // Handle idle behavior
   function idle() {
     idleTime += 1;
 
-    // every ~ 20 seconds
     if (
       idleTime > 10 &&
       Math.floor(Math.random() * 200) == 0 &&
@@ -177,7 +170,6 @@ export function initOneko(): () => void {
     idleAnimationFrame += 1;
   }
 
-  // Main animation frame function
   function frame() {
     frameCount += 1;
     const diffX = nekoPosX - mousePosX;
@@ -194,7 +186,6 @@ export function initOneko(): () => void {
 
     if (idleTime > 1) {
       setSprite("alert", 0);
-      // count down after being alerted before moving
       idleTime = Math.min(idleTime, 7);
       idleTime -= 1;
       return;
@@ -217,9 +208,7 @@ export function initOneko(): () => void {
     nekoEl.style.top = `${nekoPosY - 16}px`;
   }
 
-  // Animation loop
   function onAnimationFrame(timestamp: number) {
-    // Stops execution if the neko element is removed from DOM
     if (!nekoEl.isConnected) {
       return;
     }
@@ -237,6 +226,6 @@ export function initOneko(): () => void {
 
   return () => {
     document.removeEventListener("mousemove", onMouseMove);
-    nekoEl.remove(); // also stops the animation loop
+    nekoEl.remove();
   };
 }

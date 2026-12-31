@@ -1,33 +1,21 @@
-// The clicker's rules, shared by the browser and the server. The browser plays
-// with them; the server replays the same moves to work out the real score, so
-// a score can only be as high as the clicks and the clock allow.
-//
-// Everything here must be deterministic: same state + same events = same result.
-
 export const UPGRADES = ["multiplier", "autoClicker", "autoSpeed", "critChance", "critDamage"] as const;
 export type Upgrade = (typeof UPGRADES)[number];
 export type Action = "click" | Upgrade | "prestige";
 
-/** Actions travel as small numbers to keep event batches compact. */
 export const ACTION_CODES: readonly Action[] = ["click", ...UPGRADES, "prestige"];
 
-/** `[time, action]`: time is game milliseconds since the session started. */
 export type ClickerEvent = [t: number, code: number];
 
 export interface ClickerState {
-  /** Game time in ms. Only advances while the game is open. */
   t: number;
   count: number;
   multiplier: number;
   autoClickers: number;
-  /** Auto-clicker ticks per second. */
   autoSpeed: number;
   critChance: number;
   critDamage: number;
   prestige: number;
-  /** Fraction of the next auto-clicker tick already elapsed. */
   tickProgress: number;
-  /** PRNG state for critical hits. */
   rng: number;
 }
 
@@ -44,7 +32,6 @@ export const PRESTIGE_LEVELS = [
 
 export const prestigeLevel = (prestige: number) => PRESTIGE_LEVELS[Math.min(prestige, PRESTIGE_LEVELS.length - 1)];
 
-/** Fastest a person can plausibly click, enforced by the server. */
 export const MAX_CLICKS_PER_SECOND = 20;
 
 export function newGame(seed: number, prestige = 0): ClickerState {
@@ -62,7 +49,6 @@ export function newGame(seed: number, prestige = 0): ClickerState {
   };
 }
 
-/** Start over after saving a score. Prestige carries over; its bonuses don't. */
 export const resetGame = (s: ClickerState): ClickerState => ({
   ...newGame(s.rng, s.prestige),
   t: s.t,
@@ -94,7 +80,6 @@ export function canBuy(s: ClickerState, upgrade: Upgrade): boolean {
   return true;
 }
 
-/** Run the auto-clickers up to game time `t`. */
 export function advance(s: ClickerState, t: number): ClickerState {
   if (t <= s.t) return s;
   let tickProgress = s.tickProgress + ((t - s.t) * s.autoSpeed) / 1000;
@@ -103,7 +88,6 @@ export function advance(s: ClickerState, t: number): ClickerState {
   return { ...s, t, tickProgress, count: s.count + ticks * s.autoClickers * s.multiplier };
 }
 
-/** mulberry32 */
 function random(seed: number): [value: number, seed: number] {
   const next = (seed + 0x6d2b79f5) | 0;
   let t = Math.imul(next ^ (next >>> 15), 1 | next);
@@ -113,14 +97,9 @@ function random(seed: number): [value: number, seed: number] {
 
 export interface ApplyResult {
   state: ClickerState;
-  /** Points a click earned, and whether it was a critical hit. */
   click?: { value: number; critical: boolean };
 }
 
-/**
- * Apply one event. Returns null when the move isn't allowed
- * (time going backwards, not enough points, unknown action).
- */
 export function apply(prev: ClickerState, [t, code]: ClickerEvent): ApplyResult | null {
   const action = ACTION_CODES[code];
   if (!action || !Number.isInteger(t) || t < prev.t) return null;
@@ -172,5 +151,4 @@ export function apply(prev: ClickerState, [t, code]: ClickerEvent): ApplyResult 
   return { state: next };
 }
 
-/** Score sent to the leaderboard. */
 export const finalScore = (s: ClickerState) => Math.floor(s.count);

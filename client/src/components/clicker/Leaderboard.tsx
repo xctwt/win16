@@ -18,7 +18,6 @@ export function Leaderboard() {
   });
   const season = selectedSeason === "current" ? String(seasonsData.currentSeason) : selectedSeason;
 
-  // Already sorted by prestige, then score.
   const { data: highScores = [] } = useQuery<Score[]>({
     queryKey: ["highScores", season],
     queryFn: async () => {

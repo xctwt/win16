@@ -1,0 +1,8 @@
+[Unit]
+Description=Back up win16 data
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/win16
+ExecStart=%h/.bun/bin/bun scripts/backup.ts %h/win16-backups
+Nice=10

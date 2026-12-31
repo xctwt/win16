@@ -6,7 +6,6 @@ import { RateLimiter } from "../lib/rate-limit";
 
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 
-// Anonymous input must never ping @everyone/roles/users in the Discord channel.
 const NO_MENTIONS = { parse: [] as string[] };
 
 const limiter = new RateLimiter(20, 10 * 60_000);
@@ -18,7 +17,6 @@ function webhookUrl(): string | null {
     console.error("DISCORD_WEBHOOK_URL is not configured");
     return null;
   }
-  // wait=true makes Discord return the created message (needed for attachment URLs).
   const url = new URL(DISCORD_WEBHOOK_URL);
   url.searchParams.set("wait", "true");
   return url.toString();

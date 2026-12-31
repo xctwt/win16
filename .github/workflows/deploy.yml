@@ -42,9 +42,6 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run build
 
-      # Host, user, key and host key live in repository secrets, never in the repo.
-      # The key is restricted server-side to running scripts/deploy.sh, which deploys
-      # exactly this commit and takes the built client from stdin.
       - name: Deploy over SSH
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}

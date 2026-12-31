@@ -10,7 +10,6 @@ export function ClockScreensaver({
   const [time, setTime] = useState(new Date());
   const { clockPosition } = useScreensaver();
 
-  // Update time every second
   useEffect(() => {
     const timer = setInterval(() => {
       setTime(new Date());
@@ -26,7 +25,6 @@ export function ClockScreensaver({
     onActivity(e.nativeEvent);
   };
 
-  // Clock position styles
   const getClockStyles = () => {
     if (clockPosition === "center") {
       return {

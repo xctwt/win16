@@ -5,7 +5,6 @@ export function formatCount(num: number | null | undefined): string {
   return num > 99_000_000 ? num.toExponential(2) : num.toLocaleString();
 }
 
-// Spelled out in full so Tailwind generates them; one per entry in PRESTIGE_LEVELS.
 const PRESTIGE_CLASSES = [
   "text-foreground",
   "text-amber-600",
@@ -17,10 +16,8 @@ const PRESTIGE_CLASSES = [
   "text-red-500",
 ];
 
-/** Tailwind class for a prestige level's colour. */
 export const prestigeClass = (prestige: number) => PRESTIGE_CLASSES[Math.min(prestige, PRESTIGE_CLASSES.length - 1)];
 
-/** Tailwind class for a leaderboard entry's stored colour. */
 export function scoreColorClass(color?: string): string {
   if (!color) return "";
   if (color === "theme-adaptive") return "text-foreground";

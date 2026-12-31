@@ -23,7 +23,6 @@ export function RainScreensaver({
   const { clockPosition } = useScreensaver();
   const [time, setTime] = useState(new Date());
 
-  // Update time every second
   useEffect(() => {
     const timer = setInterval(() => {
       setTime(new Date());
@@ -46,25 +45,22 @@ export function RainScreensaver({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    // Configuration options
     const OPT = {
       amount: 5000,
-      speed: 0.05, // pixels per frame
+      speed: 0.05,
       lifetime: 200,
       direction: { x: -0.5, y: 1 },
       size: [2, 2],
       maxopacity: 1,
-      color: theme === "dark" ? "255, 255, 255" : "0, 0, 0", // Black and white based on theme
+      color: theme === "dark" ? "255, 255, 255" : "0, 0, 0",
       randColor: false,
       acceleration: [5, 40],
     };
 
-    // Adjust for mobile if needed
     if (window.innerWidth < 520) {
       OPT.speed = 0.05;
     }
 
-    // Set canvas dimensions to match window
     const setCanvasWidth = () => {
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
@@ -73,12 +69,10 @@ export function RainScreensaver({
     setCanvasWidth();
     window.addEventListener("resize", setCanvasWidth);
 
-    // Helper function for random numbers
     const rand = (min: number, max: number) => {
       return Math.floor(Math.random() * (max - min + 1)) + min;
     };
 
-    // Spark constructor
     function createSpark(x: number, y: number): Spark {
       const age = 0;
       const acceleration = rand(OPT.acceleration[0], OPT.acceleration[1]);
@@ -101,14 +95,12 @@ export function RainScreensaver({
       };
     }
 
-    // Add a new spark
     function addSpark(sparks: Spark[]) {
       let x = rand(-200, window.innerWidth + 200);
       let y = rand(-200, window.innerHeight + 200);
       sparks.push(createSpark(x, y));
     }
 
-    // Draw a spark
     function drawSpark(ctx: CanvasRenderingContext2D, spark: Spark) {
       let x = spark.x,
         y = spark.y;
@@ -121,17 +113,14 @@ export function RainScreensaver({
       ctx.fill();
     }
 
-    // Initialize sparks array
     let sparks: Spark[] = [];
 
-    // Add sparks at a controlled rate
     const sparkInterval = setInterval(() => {
       if (sparks.length < OPT.amount) {
         addSpark(sparks);
       }
     }, 1000 / OPT.amount);
 
-    // Animation loop
     function draw() {
       if (!ctx || !canvas) return;
 
@@ -150,10 +139,8 @@ export function RainScreensaver({
       animationFrame = window.requestAnimationFrame(draw);
     }
 
-    // Start the animation
     let animationFrame = window.requestAnimationFrame(draw);
 
-    // Cleanup
     return () => {
       clearInterval(sparkInterval);
       cancelAnimationFrame(animationFrame);
@@ -161,7 +148,6 @@ export function RainScreensaver({
     };
   }, [theme]);
 
-  // Clock position styles
   const getClockStyles = () => {
     if (clockPosition === "center") {
       return {
@@ -188,7 +174,6 @@ export function RainScreensaver({
     >
       <canvas ref={canvasRef} className="w-full h-full" />
 
-      {/* Clock overlay */}
       <div
         className="absolute font-mono"
         style={{
