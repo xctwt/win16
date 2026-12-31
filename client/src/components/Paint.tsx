@@ -48,7 +48,7 @@ const customColorfulStyles = `
 
 export const Paint = memo(function Paint() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [isDrawing, setIsDrawing] = useState(false);
+  const isDrawingRef = useRef(false);
   const [hasDrawing, setHasDrawing] = useState(false);
   const [color, setColor] = useState("#ffffff");
   const [recentColors, setRecentColors] = useState<string[]>(
@@ -62,8 +62,6 @@ export const Paint = memo(function Paint() {
   const { toast } = useToast();
 
   const [lastDrawnColor, setLastDrawnColor] = useState<string | null>(null);
-
-  const defaultPosition = useMemo(() => ({ x: 75, y: 305 }), []);
 
   const handleColorChange = useCallback((newColor: string) => {
     setColor(newColor);
@@ -114,7 +112,7 @@ export const Paint = memo(function Paint() {
       | React.MouseEvent<HTMLCanvasElement>
       | React.TouchEvent<HTMLCanvasElement>,
   ) => {
-    setIsDrawing(true);
+    isDrawingRef.current = true;
     setHasDrawing(true);
 
     if (tool === "brush" && color !== lastDrawnColor) {
@@ -122,11 +120,19 @@ export const Paint = memo(function Paint() {
       addToRecentColors(color);
     }
 
-    draw(e);
+    const ctx = canvasRef.current?.getContext("2d");
+    if (!ctx) return;
+    const { x, y } = getCoordinates(e);
+    ctx.fillStyle = tool === "eraser" ? "#000000" : color;
+    ctx.beginPath();
+    ctx.arc(x, y, brushSize / 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x, y);
   };
 
   const stopDrawing = () => {
-    setIsDrawing(false);
+    isDrawingRef.current = false;
     const ctx = canvasRef.current?.getContext("2d");
     if (ctx) {
       ctx.beginPath();
@@ -160,7 +166,7 @@ export const Paint = memo(function Paint() {
       | React.MouseEvent<HTMLCanvasElement>
       | React.TouchEvent<HTMLCanvasElement>,
   ) => {
-    if (!isDrawing) return;
+    if (!isDrawingRef.current) return;
 
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
@@ -287,17 +293,17 @@ export const Paint = memo(function Paint() {
     <>
       <style dangerouslySetInnerHTML={{ __html: customColorfulStyles }} />
 
-      <Window title="paint" windowId="paint" defaultPosition={defaultPosition}>
+      <Window title="paint" windowId="paint">
         <div className="space-y-4">
           <div className="flex gap-2">
             <button
-              className={`cs-button ${tool === "brush" ? "border-cs-text" : ""}`}
+              className={`cs-button ${tool === "brush" ? "cs-button-active" : ""}`}
               onClick={() => setTool("brush")}
             >
               <Paintbrush className="w-4 h-4" />
             </button>
             <button
-              className={`cs-button ${tool === "eraser" ? "border-cs-text" : ""}`}
+              className={`cs-button ${tool === "eraser" ? "cs-button-active" : ""}`}
               onClick={() => setTool("eraser")}
             >
               <Eraser className="w-4 h-4" />
@@ -321,7 +327,7 @@ export const Paint = memo(function Paint() {
             <span className="text-xs w-12 text-right">{brushSize}px</span>
           </div>
 
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-4">
             <canvas
               ref={canvasRef}
               width={CANVAS_SIZE}
@@ -347,7 +353,7 @@ export const Paint = memo(function Paint() {
                   {recentColors.map((c, i) => (
                     <button
                       key={`${c}-${i}`}
-                      className={`w-5 h-5 border ${color === c ? "border-cs-text" : "border-cs-border"}`}
+                      className={`w-5 h-5 border border-cs-border ${color.toLowerCase() === c.toLowerCase() ? "outline-1 outline-offset-1 outline-cs-text" : ""}`}
                       style={{ background: c }}
                       onClick={() => handleColorChange(c)}
                       title={c}

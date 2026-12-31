@@ -58,14 +58,14 @@ export function Leaderboard() {
               </div>
               <div className="text-right shrink-0">
                 <div className={`font-bold ${scoreColorClass(score.color)}`}>{formatCount(score.score)}</div>
-                <div className="text-xs text-gray-400">
+                <div className="text-xs text-cs-text-secondary">
                   {score.date ? new Date(score.date).toLocaleDateString() : "Unknown date"}
                 </div>
               </div>
             </div>
           ))
         ) : (
-          <div className="text-center p-4 text-gray-400">No scores for this season yet</div>
+          <div className="text-center p-4 text-cs-text-secondary">No scores for this season yet</div>
         )}
       </div>
     </>

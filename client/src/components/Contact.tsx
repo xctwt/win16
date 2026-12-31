@@ -81,7 +81,6 @@ export function Contact() {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
-  const defaultPosition = useMemo(() => ({ x: 100, y: 100 }), []);
 
   const editor = useMemo(() => {
     const e = withHistory(withReact(createEditor()));
@@ -450,11 +449,10 @@ export function Contact() {
     <Window
       title="contact"
       windowId="contact"
-      defaultPosition={defaultPosition}
     >
-      <div className="w-[450px]">
+      <div className="w-[450px] max-w-full">
         {sent ? (
-          <div className="success-message bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">
+          <div className="success-message border border-cs-border px-4 py-3">
             Message sent successfully! Thank you for your feedback.
           </div>
         ) : (
@@ -532,7 +530,7 @@ export function Contact() {
             </div>
 
             {error && (
-              <div className="error-message bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+              <div className="error-message border border-cs-border text-red-500 px-4 py-3 mb-4">
                 {error}
               </div>
             )}
@@ -575,7 +573,7 @@ const Leaf = ({ attributes, children, leaf }: any) => {
 
   if (leaf.code) {
     children = (
-      <code className="bg-opacity-20 bg-cs-border px-1 rounded">
+      <code className="bg-cs-hover px-1">
         {children}
       </code>
     );

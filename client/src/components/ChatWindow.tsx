@@ -121,17 +121,15 @@ export const ChatWindow = memo(function ChatWindow() {
     });
   };
 
-  const defaultPosition = useMemo(() => ({ x: 75, y: 205 }), []);
-
   return (
-    <Window title="chat" windowId="chat" defaultPosition={defaultPosition}>
+    <Window title="chat" windowId="chat">
       <div className="w-80 h-64 flex flex-col">
         <div className="flex items-center justify-between mb-2 px-1">
           <div className="flex items-center gap-2 text-xs">
             <div className={`w-2 h-2 rounded-full ${
               isConnecting ? 'bg-yellow-500' : isConnected ? 'bg-green-500' : 'bg-red-500'
             }`} />
-            <span className="text-gray-600">
+            <span className="text-cs-text-secondary">
               {isConnecting ? 'Connecting...' : isConnected ? 'Connected' : 'Disconnected'}
             </span>
           </div>
@@ -141,10 +139,10 @@ export const ChatWindow = memo(function ChatWindow() {
           {displayMessages.map((msg, index) => (
             <div key={msg.id} className="mb-2">
               {msg.isSystem ? (
-                <div className="text-cs-border italic">{msg.content}</div>
+                <div className="italic whitespace-pre-wrap wrap-anywhere">{msg.content}</div>
               ) : (
-                <div>
-                  <span className="text-xs text-gray-500 ml-1">
+                <div className="wrap-anywhere">
+                  <span className="text-xs text-cs-text-secondary ml-1">
                     {formatTimestamp(msg.timestamp)}{" "}
                   </span>
                   <span className="font-bold">{msg.nickname}: </span>

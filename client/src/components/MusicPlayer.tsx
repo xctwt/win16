@@ -22,8 +22,6 @@ export const MusicPlayer = memo(function MusicPlayer() {
   const { toast } = useToast();
   const { theme } = useTheme();
 
-  const defaultWindowPosition = useMemo(() => ({ x: 95, y: 21 }), []);
-
   const iconStyle = useMemo(
     () => ({ filter: theme === 'light' ? 'invert(1)' : 'none' }),
     [theme]
@@ -274,7 +272,6 @@ export const MusicPlayer = memo(function MusicPlayer() {
     <Window
       title="player"
       windowId="music"
-      defaultPosition={defaultWindowPosition}
     >
       <div className="w-64 space-y-4 p-4">
         {isLoading ? (
@@ -333,7 +330,7 @@ export const MusicPlayer = memo(function MusicPlayer() {
                 {hoverTime !== null && hoverPosition !== null && (
                   <>
                     <div
-                      className="absolute top-0 bottom-0 w-0.5 bg-white"
+                      className="absolute top-0 bottom-0 w-0.5 bg-cs-text"
                       style={{
                         left: `${hoverPosition}px`,
                         transform: "translateX(-50%)",
@@ -341,7 +338,7 @@ export const MusicPlayer = memo(function MusicPlayer() {
                       }}
                     />
                     <div
-                      className="absolute bottom-full mb-1 px-1 py-0.5 bg-black text-white text-xs rounded"
+                      className="absolute bottom-full mb-1 px-1 py-0.5 bg-cs-window text-cs-text border border-cs-border text-xs"
                       style={{
                         left: `${hoverPosition}px`,
                         transform: "translateX(-50%)",
@@ -369,7 +366,7 @@ export const MusicPlayer = memo(function MusicPlayer() {
                 {skipForwardIcon}
               </button>
               <button
-                className={`cs-button ${showPlaylist ? "border-cs-text" : ""}`}
+                className={`cs-button ${showPlaylist ? "cs-button-active" : ""}`}
                 onClick={() => setShowPlaylist(!showPlaylist)}
               >
                 {showPlaylist ? closeIcon : listIcon}
@@ -401,8 +398,7 @@ export const MusicPlayer = memo(function MusicPlayer() {
                     <button
                       key={index}
                       onClick={() => playTrack(index)}
-                      className={`w-full text-left p-2 hover:bg-cs-hover
-                        ${currentSong === index ? "border border-cs-text" : "border-transparent border"}`}
+                      className={`w-full text-left p-2 hover:bg-cs-hover ${currentSong === index ? "bg-cs-hover" : ""}`}
                     >
                       <div className="truncate text-sm">
                         {track.artist} - {track.title}
