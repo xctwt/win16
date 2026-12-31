@@ -2,7 +2,8 @@ import { useState, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Window } from './Windows';
 import { solvePow } from '@/lib/pow';
-import type { Drawing, PowChallenge } from '@shared/types';
+import { drawingsQuery, type DrawingSort } from '@/lib/queries';
+import type { PowChallenge } from '@shared/types';
 import { RefreshCw, ThumbsUp, ThumbsDown, ArrowUpDown } from 'lucide-react';
 
 const generateClientId = () => {
@@ -21,7 +22,7 @@ async function fetchPowChallenge(): Promise<PowChallenge> {
 
 export function DrawingsViewer() {
   const queryClient = useQueryClient();
-  const [sortBy, setSortBy] = useState<'timestamp' | 'score'>('timestamp');
+  const [sortBy, setSortBy] = useState<DrawingSort>('timestamp');
   const [powStatus, setPowStatus] = useState<string | null>(null);
   const [isMining, setIsMining] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,14 +35,7 @@ export function DrawingsViewer() {
   const miningControllerRef = useRef<AbortController | null>(null);
   const [clientId] = useState(generateClientId);
 
-  const { data: drawings = [], isLoading } = useQuery<Drawing[]>({
-    queryKey: ['/api/drawings', sortBy],
-    queryFn: async () => {
-      const response = await fetch(`/api/drawings?sortBy=${sortBy}`);
-      if (!response.ok) throw new Error('Failed to fetch drawings');
-      return response.json();
-    },
-  });
+  const { data: drawings = [], isLoading } = useQuery(drawingsQuery(sortBy));
 
   const voteMutation = useMutation({
     mutationFn: async ({ drawingId, voteType }: { drawingId: number; voteType: 'up' | 'down' }) => {
