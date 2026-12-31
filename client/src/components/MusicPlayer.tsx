@@ -3,13 +3,9 @@ import { Window } from "./Windows";
 import { Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useTheme } from "@/lib/themeContext";
-import { useQuery, UseQueryResult } from "@tanstack/react-query";
-
-interface Track {
-  title: string;
-  artist: string;
-  url: string;
-}
+import { tracksQuery } from "@/lib/queries";
+import type { Track } from "@shared/types";
+import { useQuery } from "@tanstack/react-query";
 
 export const MusicPlayer = memo(function MusicPlayer() {
   const [currentSong, setCurrentSong] = useState(0);
@@ -44,16 +40,7 @@ export const MusicPlayer = memo(function MusicPlayer() {
   const closeIcon = useMemo(() => <img src="/assets/icons/close-16.png" alt="Close" className="w-4 h-4" style={iconStyle} />, [iconStyle]);
   const volumeIcon = useMemo(() => <img src="/assets/icons/volume-16.png" alt="Volume" className="w-4 h-4" style={iconStyle} />, [iconStyle]);
 
-  const fetchTracks = async (): Promise<Track[]> => {
-    const response = await fetch("/api/tracks");
-    if (!response.ok) throw new Error("Failed to load tracks");
-    return response.json();
-  };
-
-  const query: UseQueryResult<Track[], Error> = useQuery({
-    queryKey: ["tracks"],
-    queryFn: fetchTracks,
-  });
+  const query = useQuery(tracksQuery);
 
   const tracks: Track[] = query.data || [];
   const isLoading = query.isLoading;

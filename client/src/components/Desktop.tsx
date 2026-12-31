@@ -1,5 +1,6 @@
 import React, { memo } from 'react';
 import { useWindowState, WindowId } from '@/lib/windowContext';
+import { preloadWindow } from './AppWindow';
 import { useTheme } from '@/lib/themeContext';
 
 const DESKTOP_ICONS = [
@@ -52,9 +53,10 @@ const DesktopIcon = memo(function DesktopIcon({
   onOpen: (id: WindowId) => void;
 }) {
   const handleClick = React.useCallback(() => onOpen(id), [id, onOpen]);
-  
+  const handleIntent = React.useCallback(() => preloadWindow(id), [id]);
+
   return (
-    <button className="desktop-icon" onClick={handleClick}>
+    <button className="desktop-icon" onClick={handleClick} onPointerEnter={handleIntent} onFocus={handleIntent}>
       <div className="desktop-icon-image" style={filterStyle}>
         <img 
           src={`/assets/icons/${icon}.png`} 
