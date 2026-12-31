@@ -1,5 +1,5 @@
 import { Window } from "./Windows";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { ChevronRight, ChevronDown } from "lucide-react";
 
 interface ChangelogEntry {
@@ -57,7 +57,6 @@ const changelog: ChangelogEntry[] = [
 ];
 
 export function InfoWindow() {
-  const defaultPosition = useMemo(() => ({ x: 75, y: 105 }), []);
   const [expandedDates, setExpandedDates] = useState<string[]>([changelog[0].date]);
 
   const toggleExpand = (date: string) => {
@@ -67,7 +66,7 @@ export function InfoWindow() {
   };
 
   return (
-    <Window title="readme" windowId="info" defaultPosition={defaultPosition}>
+    <Window title="readme" windowId="info">
       <div className="w-64 space-y-4">
         <div className="text-sm">
           <p className="mb-2">

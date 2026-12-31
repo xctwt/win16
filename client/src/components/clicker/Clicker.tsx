@@ -2,6 +2,7 @@ import { memo, useState, type MouseEvent, type ReactNode } from "react";
 import { ArrowUp, Clock, Crown, RotateCcw, Sparkles, Zap } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  MAX_CRIT_CHANCE,
   canBuy,
   finalScore,
   prestigeCost,
@@ -20,8 +21,6 @@ import { useClickerGame } from "./useClickerGame";
 
 type Tab = "game" | "scores";
 
-const DEFAULT_POSITION = { x: 75, y: 130 };
-
 const UPGRADE_BUTTONS: { upgrade: Upgrade; label: string; icon: ReactNode }[] = [
   { upgrade: "multiplier", label: "Multiplier", icon: <ArrowUp className="w-4 h-4" /> },
   { upgrade: "autoClicker", label: "Auto-clicker", icon: <Zap className="w-4 h-4" /> },
@@ -33,7 +32,7 @@ const UPGRADE_BUTTONS: { upgrade: Upgrade; label: string; icon: ReactNode }[] = 
 function TabButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button
-      className={`cs-button flex-1 ${active ? "border-(--cs-text)" : "border-(--cs-border)"}`}
+      className={`cs-button flex-1 ${active ? "cs-button-active" : ""}`}
       onClick={onClick}
     >
       {children}
@@ -119,10 +118,10 @@ function Game({
           )}
         </div>
         <h2 className={`text-2xl font-bold ${color}`}>{formatCount(state.count)}</h2>
-        <p className="text-sm text-gray-400">
+        <p className="text-sm text-cs-text-secondary">
           Multiplier: x{state.multiplier} | Auto-clickers: {state.autoClickers} ({state.autoSpeed.toFixed(1)}/s)
         </p>
-        <p className="text-xs text-gray-400">
+        <p className="text-xs text-cs-text-secondary">
           Critical: {Math.round(state.critChance * 100)}% chance for x{state.critDamage}
         </p>
       </div>
@@ -144,7 +143,7 @@ function Game({
             icon={icon}
             label={label}
             price={
-              upgrade === "critChance" && state.critChance >= 0.45
+              upgrade === "critChance" && state.critChance >= MAX_CRIT_CHANCE
                 ? "Sold Out"
                 : formatCount(upgradeCost(state, upgrade))
             }
@@ -217,7 +216,7 @@ export const Clicker = memo(function Clicker() {
   };
 
   return (
-    <Window title="clicker - season 2" windowId="clicker" defaultPosition={DEFAULT_POSITION}>
+    <Window title="clicker - season 2" windowId="clicker">
       <div className="space-y-4 p-4" style={{ width: "300px" }}>
         <div className="flex gap-2 mb-4">
           <TabButton active={activeTab === "game"} onClick={() => setActiveTab("game")}>
@@ -240,7 +239,7 @@ export const Clicker = memo(function Clicker() {
             </button>
           </div>
         ) : (
-          <p className="text-center text-sm opacity-70 py-8">Loading...</p>
+          <p className="flex h-[458px] items-center justify-center text-sm opacity-70">Loading...</p>
         )}
       </div>
 

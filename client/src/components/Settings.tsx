@@ -3,7 +3,7 @@ import { useTheme } from '@/lib/themeContext';
 import { useOneko } from '@/lib/onekoContext';
 import { useScreensaver } from '@/lib/screensaverContext';
 import { Sun, Moon, Cat, Clock, CloudRain, Stars, Ban, LayoutTemplate, LayoutDashboard, Save, Check } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
 const TIMEOUT_OPTIONS = [
   { value: 10, label: '10 seconds' },
@@ -22,8 +22,6 @@ export function Settings() {
   const { screensaver, setScreensaver, clockPosition, setClockPosition, timeout, setTimeout } = useScreensaver();
   const [selectedTimeout, setSelectedTimeout] = useState<TimeoutValue>(timeout);
 
-  const defaultPosition = useMemo(() => ({ x: 75, y: 505 }), []);
-
   const handleTimeoutChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const value = e.target.value;
     if (!value) return;
@@ -39,7 +37,7 @@ export function Settings() {
   };
 
   return (
-    <Window title="settings" windowId="settings" defaultPosition={defaultPosition}>
+    <Window title="settings" windowId="settings">
       <div className="w-80 p-4 space-y-4">
         <div className="space-y-2">
           <div className="text-sm font-bold mb-2">Theme</div>

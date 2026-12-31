@@ -104,7 +104,7 @@ export function DrawingsViewer() {
   const toggleSort = () => { setSortBy(prev => prev === 'timestamp' ? 'score' : 'timestamp'); };
 
   return (
-    <Window title="drawings" windowId="drawings" defaultPosition={{ x: 75, y: 405 }}>
+    <Window title="drawings" windowId="drawings">
       <div className="w-80 space-y-2">
         <div className="flex justify-between items-center px-2">
           <div className="flex items-center gap-2">
@@ -123,7 +123,7 @@ export function DrawingsViewer() {
 
         {isMining && (
           <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
-            <div className="bg-cs-background border border-cs-border p-4 rounded-sm max-w-xs w-full space-y-3">
+            <div className="bg-cs-window border border-cs-border p-4 rounded-sm max-w-xs w-full space-y-3">
               <div className="flex items-center gap-2">
                 <div className="animate-spin"><RefreshCw className="w-4 h-4" /></div>
                 <span className="text-sm">{powStatus}</span>
@@ -134,7 +134,7 @@ export function DrawingsViewer() {
           </div>
         )}
 
-        <div className="h-80 overflow-auto grid grid-cols-2 gap-2 p-2">
+        <div className="h-80 overflow-auto grid content-start grid-cols-2 gap-2 p-2">
           {drawings.map(drawing => (
             <div key={drawing.id} className="border border-cs-border p-1">
               <img src={drawing.imageData} alt={`Drawing ${drawing.id}`} className="w-full h-auto" loading="lazy" />
